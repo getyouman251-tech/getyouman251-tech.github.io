@@ -6,6 +6,8 @@ import SampleReader from '../../components/SampleReader.astro';
 import SceneExhibits from '../../components/SceneExhibits.astro';
 import PdfEmbedReader from '../../components/PdfEmbedReader.astro';
 import { hasPublicAsset } from '../../utils/archival';
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 
 export async function getStaticPaths() {
   const books = await getCollection('books');
@@ -47,6 +49,24 @@ const ogImage = hasPublicAsset(book.data.mockupImage)
   : hasPublicAsset(book.data.coverFront)
     ? book.data.coverFront
     : '/images/og-default.svg';
+
+// Muat indeks bab lengkap (jika tersedia di public/chapters/<id>/index.json)
+interface ChapterIndexItem {
+  number: number;
+  label: string;
+  title: string;
+  arcNumber: number;
+  arcLabel: string;
+  pageStart: number;
+  pageEnd?: number;
+  url: string;
+}
+
+const chapterManifestPath = path.join(process.cwd(), 'public', 'chapters', 'cincin-nol-01', 'index.json');
+const bookChapters: ChapterIndexItem[] =
+  book.data.slug === 'cincin-nol-kalkulasi-di-balik-kabut' && existsSync(chapterManifestPath)
+    ? (JSON.parse(readFileSync(chapterManifestPath, 'utf-8')) as ChapterIndexItem[])
+    : [];
 ---
 
 <BaseLayout
@@ -223,12 +243,12 @@ const ogImage = hasPublicAsset(book.data.mockupImage)
     </section>
   )}
 
-  <!-- Daftar Isi Lengkap (5 Mini-Arc · 25 Bab) -->
+  <!-- Daftar Isi Lengkap (5 Mini-Arc · 25 Bab) dengan Filter & Lompat Bab Langsung -->
   {book.data.toc.length > 0 && (
     <section id="daftar-isi" aria-labelledby="toc-heading" class="editorial-container py-10">
-      <div class="mb-8 flex flex-wrap items-end justify-between gap-4 border-t border-[var(--border-hairline)] pt-10">
+      <div class="mb-6 flex flex-wrap items-end justify-between gap-4 border-t border-[var(--border-hairline)] pt-10">
         <div>
-          <p class="type-meta text-[var(--accent-primary)]">Struktur Naskah Resmi</p>
+          <p class="type-meta text-[var(--accent-primary)]">Struktur Naskah Resmi · Klik Bab untuk Membaca</p>
           <h2 id="toc-heading" class="type-section-title mt-1">
             Daftar Isi ({book.data.miniArcCount} Mini-Arc · {book.data.chapterCount} Bab)
           </h2>
@@ -237,53 +257,117 @@ const ogImage = hasPublicAsset(book.data.mockupImage)
           href="#ruang-baca"
           class="font-mono text-xs uppercase tracking-[0.08em] text-[var(--accent-primary)] underline underline-offset-4"
         >
-          Mulai dari Bab 1 →
+          Ke Ruang Baca ↓
         </a>
       </div>
 
-      <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {book.data.toc.map((arc) => (
-          <div class="hairline-box p-5">
-            <div class="border-b border-[var(--border-hairline)] pb-3">
-              <span class="type-meta-sm text-[var(--accent-primary)]">{arc.arcLabel}</span>
-              <h3 class="mt-1 font-display text-2xl font-medium text-[var(--text-primary)]">
-                {arc.arcTitle}
-              </h3>
-            </div>
-            <ol class="mt-3 divide-y divide-[var(--border-hairline)] text-sm">
-              {arc.chapters.map((ch) => (
-                <li class="flex items-baseline justify-between gap-3 py-2">
-                  <span class="font-serif text-[var(--text-primary)]">
-                    <span class="mr-2 font-mono text-[0.6875rem] text-[var(--text-secondary)]">
-                      {String(ch.number).padStart(2, '0')}
-                    </span>
-                    {ch.number === 1 && book.data.hasSampleChapter ? (
-                      <a href="#ruang-baca" class="underline decoration-[var(--accent-primary)] underline-offset-4 hover:text-[var(--accent-primary)]">
-                        {ch.title}
-                      </a>
-                    ) : (
-                      ch.title
-                    )}
-                  </span>
-                  <span class="shrink-0 font-mono text-[0.6875rem] text-[var(--text-secondary)]">
-                    hlm. {ch.page}
-                  </span>
-                </li>
-              ))}
-            </ol>
+      <!-- Filter & Pencarian Bab di Daftar Isi -->
+      <toc-filter class="block">
+        <div class="mb-6 flex flex-col gap-3 border-y border-[var(--border-hairline)] py-3.5 md:flex-row md:items-center md:justify-between">
+          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter Daftar Isi per Mini-Arc">
+            <button
+              type="button"
+              data-toc-arc="all"
+              aria-pressed="true"
+              class="toc-chip border border-[var(--border-hairline)] px-2.5 py-1.5 font-mono text-[0.6875rem] uppercase tracking-[0.06em]"
+            >
+              Semua Arc
+            </button>
+            {book.data.toc.map((arc, i) => (
+              <button
+                type="button"
+                data-toc-arc={String(i + 1)}
+                aria-pressed="false"
+                class="toc-chip border border-[var(--border-hairline)] px-2.5 py-1.5 font-mono text-[0.6875rem] uppercase tracking-[0.06em]"
+              >
+                {arc.arcLabel}
+              </button>
+            ))}
           </div>
-        ))}
-      </div>
+
+          <div class="w-full md:w-72">
+            <label for="toc-search-input" class="sr-only">Cari nomor atau judul bab</label>
+            <input
+              id="toc-search-input"
+              type="search"
+              data-toc-search
+              placeholder="Cari bab (mis. 8, Menara, Kaldera)..."
+              class="w-full border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/70"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {book.data.toc.map((arc, i) => (
+            <div data-toc-card data-arc-idx={String(i + 1)} class="hairline-box p-5">
+              <div class="border-b border-[var(--border-hairline)] pb-3">
+                <span class="type-meta-sm text-[var(--accent-primary)]">{arc.arcLabel}</span>
+                <h3 class="mt-1 font-display text-2xl font-medium text-[var(--text-primary)]">
+                  {arc.arcTitle}
+                </h3>
+              </div>
+              <ol class="mt-3 divide-y divide-[var(--border-hairline)] text-sm">
+                {arc.chapters.map((ch) => {
+                  const canReadOnline = bookChapters.some((bc) => bc.number === ch.number);
+                  return (
+                    <li
+                      data-toc-row
+                      data-search={`${ch.number} bab ${ch.number} ${ch.title} ${arc.arcTitle}`.toLowerCase()}
+                      class="flex items-baseline justify-between gap-3 py-2"
+                    >
+                      <span class="font-serif text-[var(--text-primary)]">
+                        <span class="mr-2 font-mono text-[0.6875rem] text-[var(--text-secondary)]">
+                          {String(ch.number).padStart(2, '0')}
+                        </span>
+                        {canReadOnline ? (
+                          <button
+                            type="button"
+                            data-jump-chapter={String(ch.number)}
+                            class="cursor-pointer text-left underline decoration-[var(--border-strong)] underline-offset-4 transition-colors hover:text-[var(--accent-primary)] hover:decoration-[var(--accent-primary)]"
+                          >
+                            {ch.title}
+                          </button>
+                        ) : ch.number === 1 && book.data.hasSampleChapter ? (
+                          <a href="#ruang-baca" class="underline decoration-[var(--accent-primary)] underline-offset-4 hover:text-[var(--accent-primary)]">
+                            {ch.title}
+                          </a>
+                        ) : (
+                          ch.title
+                        )}
+                      </span>
+                      <span class="shrink-0 font-mono text-[0.6875rem] text-[var(--text-secondary)]">
+                        hlm. {ch.page}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          ))}
+        </div>
+
+        <p data-toc-empty hidden class="border border-[var(--border-hairline)] py-8 text-center font-serif italic text-[var(--text-secondary)]">
+          Tidak ada bab yang cocok dengan kata kunci pencarian Anda.
+        </p>
+      </toc-filter>
     </section>
   )}
 
-  <!-- Interactive Sample Reader atau Status Persiapan -->
+  <!-- Interactive Reader Lengkap (Bab 1–25) atau Status Persiapan -->
   <section id="ruang-baca" aria-labelledby="sample-heading" class="editorial-container py-10">
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4 border-t border-[var(--border-hairline)] pt-10">
       <div>
-        <p class="type-meta text-[var(--accent-primary)]">Interactive Sample Reader · Naskah Asli</p>
+        <p class="type-meta text-[var(--accent-primary)]">
+          {bookChapters.length > 1
+            ? `Interactive Reader · ${bookChapters.length} Bab Lengkap Tersedia`
+            : 'Interactive Sample Reader · Naskah Asli'}
+        </p>
         <h2 id="sample-heading" class="type-section-title mt-1">
-          {sampleEntry ? 'Ruang Baca Bab 1 Lengkap' : 'Status Naskah & Cuplikan'}
+          {bookChapters.length > 1
+            ? 'Ruang Baca Interaktif (Bab 1–25)'
+            : sampleEntry
+              ? 'Ruang Baca Bab 1 Lengkap'
+              : 'Status Naskah & Cuplikan'}
         </h2>
       </div>
       {book.data.pdfDriveUrl && (
@@ -299,8 +383,12 @@ const ogImage = hasPublicAsset(book.data.mockupImage)
     {sampleEntry && SampleContent ? (
       <SampleReader
         sample={sampleEntry}
+        bookSlug={book.data.slug}
+        chapters={bookChapters}
         buyUrl={book.data.pdfDriveId ? '#edisi-pdf' : book.data.buyLinks[0]?.url}
         pdfDriveUrl={book.data.pdfDriveUrl}
+        nextBookUrl={nextBook ? `/buku/${nextBook.data.slug}` : undefined}
+        nextBookTitle={nextBook ? `Buku ${nextBook.data.romanNumeral}: ${nextBook.data.shortTitle}` : undefined}
         seriesSlug={book.data.seriesSlug}
       >
         <SampleContent />
@@ -378,3 +466,98 @@ const ogImage = hasPublicAsset(book.data.mockupImage)
     </div>
   </nav>
 </BaseLayout>
+
+<style>
+  .toc-chip {
+    cursor: pointer;
+    color: var(--text-secondary);
+    background-color: transparent;
+    transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+  }
+
+  .toc-chip:hover {
+    border-color: var(--accent-primary);
+    color: var(--text-primary);
+  }
+
+  .toc-chip[aria-pressed='true'] {
+    background-color: var(--text-primary);
+    border-color: var(--text-primary);
+    color: var(--bg-canvas);
+  }
+</style>
+
+<script>
+  class TocFilter extends HTMLElement {
+    private activeArc = 'all';
+    private arcBtns: HTMLButtonElement[] = [];
+    private searchInput: HTMLInputElement | null = null;
+    private cards: HTMLElement[] = [];
+    private jumpBtns: HTMLButtonElement[] = [];
+    private emptyEl: HTMLElement | null = null;
+
+    connectedCallback() {
+      this.arcBtns = Array.from(this.querySelectorAll<HTMLButtonElement>('[data-toc-arc]'));
+      this.searchInput = this.querySelector<HTMLInputElement>('[data-toc-search]');
+      this.cards = Array.from(this.querySelectorAll<HTMLElement>('[data-toc-card]'));
+      this.jumpBtns = Array.from(this.querySelectorAll<HTMLButtonElement>('[data-jump-chapter]'));
+      this.emptyEl = this.querySelector('[data-toc-empty]');
+
+      this.arcBtns.forEach((b) => b.addEventListener('click', this.onArcClick));
+      this.searchInput?.addEventListener('input', this.onFilter);
+      this.jumpBtns.forEach((b) => b.addEventListener('click', this.onJumpClick));
+    }
+
+    disconnectedCallback() {
+      this.arcBtns.forEach((b) => b.removeEventListener('click', this.onArcClick));
+      this.searchInput?.removeEventListener('input', this.onFilter);
+      this.jumpBtns.forEach((b) => b.removeEventListener('click', this.onJumpClick));
+    }
+
+    private onArcClick = (event: Event) => {
+      const btn = event.currentTarget as HTMLButtonElement;
+      this.activeArc = btn.dataset.tocArc ?? 'all';
+      this.arcBtns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      this.onFilter();
+    };
+
+    private onFilter = () => {
+      const q = (this.searchInput?.value ?? '').trim().toLowerCase();
+      let totalVisibleRows = 0;
+
+      this.cards.forEach((card) => {
+        const arcIdx = card.dataset.arcIdx ?? '';
+        const arcMatches = this.activeArc === 'all' || arcIdx === this.activeArc;
+        const rows = Array.from(card.querySelectorAll<HTMLElement>('[data-toc-row]'));
+        let cardVisibleRows = 0;
+
+        rows.forEach((row) => {
+          const text = row.dataset.search ?? '';
+          const visible = arcMatches && (!q || text.includes(q));
+          row.hidden = !visible;
+          if (visible) cardVisibleRows += 1;
+        });
+
+        card.hidden = cardVisibleRows === 0;
+        totalVisibleRows += cardVisibleRows;
+      });
+
+      if (this.emptyEl) {
+        this.emptyEl.hidden = totalVisibleRows > 0;
+      }
+    };
+
+    private onJumpClick = (event: Event) => {
+      const btn = event.currentTarget as HTMLButtonElement;
+      const ch = Number(btn.dataset.jumpChapter);
+      if (!ch) return;
+      window.dispatchEvent(
+        new CustomEvent('dyv-open-chapter', { detail: { chapter: ch, scrollToReader: true } })
+      );
+    };
+  }
+
+  if (!customElements.get('toc-filter')) {
+    customElements.define('toc-filter', TocFilter);
+  }
+</script>

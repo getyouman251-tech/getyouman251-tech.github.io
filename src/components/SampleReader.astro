@@ -1,21 +1,62 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 
+interface ChapterMeta {
+  number: number;
+  label: string;
+  title: string;
+  arcNumber: number;
+  arcLabel: string;
+  pageStart: number;
+  pageEnd?: number;
+  url: string;
+}
+
 interface Props {
   sample: CollectionEntry<'samples'>;
+  bookSlug: string;
+  chapters?: ChapterMeta[];
+  chaptersBasePath?: string;
   buyUrl?: string;
   pdfDriveUrl?: string;
+  nextBookUrl?: string;
+  nextBookTitle?: string;
   seriesSlug: string;
 }
 
-const { sample, buyUrl = '#edisi-pdf', pdfDriveUrl, seriesSlug } = Astro.props;
+const {
+  sample,
+  bookSlug,
+  chapters = [],
+  buyUrl = '#edisi-pdf',
+  pdfDriveUrl,
+  nextBookUrl,
+  nextBookTitle,
+  seriesSlug,
+} = Astro.props;
+
+const hasMultiChapter = chapters.length > 1;
+const totalChapters = hasMultiChapter ? chapters.length : 1;
+const arcs = Array.from(
+  new Map(chapters.map((c) => [c.arcNumber, c.arcLabel])).entries()
+).sort((a, b) => a[0] - b[0]);
+
+const nextChapterInitial = hasMultiChapter ? chapters.find((c) => c.number === sample.data.chapterNumber + 1) : undefined;
 ---
 
-<sample-reader class="block" data-surface="paper">
+<sample-reader
+  class="block"
+  data-surface="paper"
+  data-book-slug={bookSlug}
+  data-current-chapter={String(sample.data.chapterNumber)}
+  data-chapters={JSON.stringify(chapters)}
+  data-next-book-url={nextBookUrl ?? ''}
+  data-next-book-title={nextBookTitle ?? ''}
+>
   <!-- Reading Progress Hairline 2px di tepi paling atas layar -->
   <div
     aria-hidden="true"
-    class="pointer-events-none fixed inset-x-0 top-0 z-50 h-[2px] bg-transparent"
+    class="pointer-events-none fixed inset-x-0 top-0 z-[65] h-[2px] bg-transparent"
   >
     <div
       data-progress-bar
@@ -28,175 +69,439 @@ const { sample, buyUrl = '#edisi-pdf', pdfDriveUrl, seriesSlug } = Astro.props;
     data-reader-shell
     class="reader-shell border border-[var(--border-hairline)] transition-colors duration-250"
   >
-    <!-- Bilah Kontrol Pembaca Editorial -->
-    <div class="sticky top-16 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--reader-border)] bg-[var(--reader-surface)] px-4 py-3 sm:px-6">
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <span class="type-meta-sm text-[var(--accent-primary)]">
-          {sample.data.chapterLabel} · Ruang Baca Cuplikan
-        </span>
-        <span class="type-meta-sm opacity-75">
-          {sample.data.wordCount.toLocaleString('id-ID')} Kata · ±{sample.data.estimatedReadMinutes} Menit Baca
-        </span>
-      </div>
+    <!-- Bilah Kontrol Pembaca Ringkas & Ergonomis (Mobile & Desktop) -->
+    <div class="sticky top-16 z-30 border-b border-[var(--reader-border)] bg-[var(--reader-surface)] px-3.5 py-2.5 sm:px-6 sm:py-3">
+      <!-- Baris 1: Pemilih/Filter Bab, Navigasi Cepat & Layar Penuh -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex min-w-0 items-center gap-1.5">
+          {hasMultiChapter ? (
+            <>
+              <button
+                type="button"
+                data-open-chapters
+                aria-haspopup="dialog"
+                class="flex min-w-0 items-center gap-2 border border-[var(--reader-border)] bg-[var(--reader-bg)] px-2.5 py-1.5 text-left font-mono text-[0.6875rem] uppercase tracking-[0.06em] transition-colors hover:border-[var(--accent-primary)]"
+                aria-label="Buka indeks dan filter pencarian bab"
+              >
+                <span class="shrink-0 font-medium text-[var(--accent-primary)]" data-toolbar-bab>
+                  Bab {sample.data.chapterNumber}/{totalChapters}
+                </span>
+                <span class="hidden truncate opacity-80 sm:inline" data-toolbar-title>
+                  · {sample.data.chapterTitle}
+                </span>
+                <span aria-hidden="true" class="shrink-0 opacity-70">▾</span>
+              </button>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <!-- Pengatur Ukuran Huruf (A- / A+) -->
-        <div
-          class="inline-flex items-center border border-[var(--reader-border)]"
-          role="group"
-          aria-label="Pengatur ukuran huruf bacaan"
-        >
-          <button
-            type="button"
-            data-font-dec
-            class="px-2.5 py-1 font-mono text-xs hover:text-[var(--accent-primary)]"
-            aria-label="Perkecil ukuran huruf"
-          >
-            A-
-          </button>
-          <span
-            data-font-display
-            class="border-x border-[var(--reader-border)] px-2 py-1 font-mono text-[0.6875rem] opacity-80"
-          >
-            18px
-          </span>
-          <button
-            type="button"
-            data-font-inc
-            class="px-2.5 py-1 font-mono text-xs hover:text-[var(--accent-primary)]"
-            aria-label="Perbesar ukuran huruf"
-          >
-            A+
-          </button>
-        </div>
-
-        <!-- Pengalih Permukaan Baca -->
-        <div
-          class="inline-flex items-center border border-[var(--reader-border)]"
-          role="group"
-          aria-label="Pilih permukaan baca"
-        >
-          <button
-            type="button"
-            data-surface-btn="paper"
-            aria-pressed="true"
-            class="surface-btn px-2.5 py-1 font-mono text-[0.6875rem] uppercase tracking-[0.06em]"
-          >
-            Kertas Arsip
-          </button>
-          <button
-            type="button"
-            data-surface-btn="sepia"
-            aria-pressed="false"
-            class="surface-btn border-x border-[var(--reader-border)] px-2.5 py-1 font-mono text-[0.6875rem] uppercase tracking-[0.06em]"
-          >
-            Sepia
-          </button>
-          <button
-            type="button"
-            data-surface-btn="night"
-            aria-pressed="false"
-            class="surface-btn px-2.5 py-1 font-mono text-[0.6875rem] uppercase tracking-[0.06em]"
-          >
-            Tinta Malam
-          </button>
+              <div class="inline-flex shrink-0 items-center border border-[var(--reader-border)]" role="group" aria-label="Pindah bab cepat">
+                <button
+                  type="button"
+                  data-prev-chapter-top
+                  disabled
+                  class="px-2 py-1.5 font-mono text-xs transition-opacity disabled:cursor-not-allowed disabled:opacity-30 hover:text-[var(--accent-primary)]"
+                  aria-label="Bab sebelumnya"
+                  title="Bab sebelumnya"
+                >
+                  ‹
+                </button>
+                <button
+                  type="button"
+                  data-next-chapter-top
+                  class="border-l border-[var(--reader-border)] px-2 py-1.5 font-mono text-xs transition-opacity disabled:cursor-not-allowed disabled:opacity-30 hover:text-[var(--accent-primary)]"
+                  aria-label="Bab berikutnya"
+                  title="Bab berikutnya"
+                >
+                  ›
+                </button>
+              </div>
+            </>
+          ) : (
+            <span class="type-meta-sm text-[var(--accent-primary)]">
+              {sample.data.chapterLabel} · Ruang Baca
+            </span>
+          )}
         </div>
 
         <button
           type="button"
           data-fullscreen-btn
           aria-pressed="false"
-          class="border border-[var(--reader-border)] px-2.5 py-1 font-mono text-[0.6875rem] uppercase tracking-[0.06em] hover:border-[var(--accent-primary)]"
+          class="shrink-0 border border-[var(--reader-border)] px-2.5 py-1.5 font-mono text-[0.6875rem] uppercase tracking-[0.06em] hover:border-[var(--accent-primary)]"
         >
           Layar Penuh
+        </button>
+      </div>
+
+      <!-- Baris 2: Ukuran Huruf, Permukaan Baca & Metadata Ringkas -->
+      <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <!-- Pengatur Ukuran Huruf (A- / A+) -->
+          <div
+            class="inline-flex items-center border border-[var(--reader-border)]"
+            role="group"
+            aria-label="Pengatur ukuran huruf bacaan"
+          >
+            <button
+              type="button"
+              data-font-dec
+              class="px-2 py-1 font-mono text-[0.6875rem] hover:text-[var(--accent-primary)]"
+              aria-label="Perkecil ukuran huruf"
+            >
+              A-
+            </button>
+            <span
+              data-font-display
+              class="border-x border-[var(--reader-border)] px-1.5 py-1 font-mono text-[0.625rem] opacity-80"
+            >
+              18px
+            </span>
+            <button
+              type="button"
+              data-font-inc
+              class="px-2 py-1 font-mono text-[0.6875rem] hover:text-[var(--accent-primary)]"
+              aria-label="Perbesar ukuran huruf"
+            >
+              A+
+            </button>
+          </div>
+
+          <!-- Pengalih Permukaan Baca -->
+          <div
+            class="inline-flex items-center border border-[var(--reader-border)]"
+            role="group"
+            aria-label="Pilih permukaan baca"
+          >
+            <button
+              type="button"
+              data-surface-btn="paper"
+              aria-pressed="true"
+              class="surface-btn px-2 py-1 font-mono text-[0.625rem] uppercase tracking-[0.05em] sm:px-2.5 sm:text-[0.6875rem]"
+            >
+              Kertas
+            </button>
+            <button
+              type="button"
+              data-surface-btn="sepia"
+              aria-pressed="false"
+              class="surface-btn border-x border-[var(--reader-border)] px-2 py-1 font-mono text-[0.625rem] uppercase tracking-[0.05em] sm:px-2.5 sm:text-[0.6875rem]"
+            >
+              Sepia
+            </button>
+            <button
+              type="button"
+              data-surface-btn="night"
+              aria-pressed="false"
+              class="surface-btn px-2 py-1 font-mono text-[0.625rem] uppercase tracking-[0.05em] sm:px-2.5 sm:text-[0.6875rem]"
+            >
+              Malam
+            </button>
+          </div>
+        </div>
+
+        <span data-toolbar-meta class="font-mono text-[0.625rem] uppercase tracking-[0.06em] opacity-75 sm:text-[0.6875rem]">
+          {sample.data.wordCount.toLocaleString('id-ID')} kata · ±{sample.data.estimatedReadMinutes} mnt
+        </span>
+      </div>
+    </div>
+
+    <!-- Banner Lanjutkan Bacaan Terakhir (muncul jika bookmark > Bab 1) -->
+    <div
+      data-resume-banner
+      hidden
+      class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--reader-border)] bg-[var(--accent-primary)]/12 px-4 py-2.5 text-xs sm:px-6"
+    >
+      <span data-resume-text class="font-mono text-[0.6875rem] uppercase tracking-[0.05em]"></span>
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          data-resume-go
+          class="border border-[var(--accent-primary)] px-2.5 py-1 font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-[var(--accent-primary)] hover:bg-[var(--accent-primary)] hover:text-[#121417]"
+        >
+          Lanjutkan →
+        </button>
+        <button
+          type="button"
+          data-resume-dismiss
+          class="px-1.5 py-1 font-mono text-[0.6875rem] opacity-70 hover:opacity-100"
+          aria-label="Tutup pemberitahuan lanjutkan baca"
+        >
+          ×
         </button>
       </div>
     </div>
 
     <!-- Halaman Prosa Editorial (max-width 64ch) -->
-    <article data-reader-article class="px-5 py-10 sm:px-10 sm:py-14 lg:py-16">
-      <header class="mx-auto max-w-[64ch] border-b border-[var(--reader-border)] pb-8">
-        <p class="type-meta-sm opacity-75">{sample.data.locationStamp}</p>
-        <p class="mt-2 font-mono text-xs tracking-[0.08em] uppercase text-[var(--accent-primary)]">
+    <article data-reader-article class="px-5 py-9 sm:px-10 sm:py-14 lg:py-16">
+      <header class="mx-auto max-w-[64ch] border-b border-[var(--reader-border)] pb-7">
+        <p data-chapter-stamp class="type-meta-sm opacity-75">{sample.data.locationStamp}</p>
+        <p data-chapter-arc class="mt-2 font-mono text-xs tracking-[0.08em] uppercase text-[var(--accent-primary)]">
           {sample.data.arcLabel}
         </p>
-        <h3 class="mt-3 font-display text-3xl leading-tight font-medium sm:text-4xl">
+        <h3 data-chapter-heading class="mt-3 font-display text-3xl leading-tight font-medium sm:text-4xl">
           {sample.data.chapterLabel}: {sample.data.chapterTitle}
         </h3>
-        <blockquote class="mt-5 border-l-2 border-[var(--accent-primary)] pl-4 font-display text-lg italic opacity-85">
-          “{sample.data.epigraph}”
-          {sample.data.epigraphSource && (
-            <footer class="mt-1 font-mono text-[0.6875rem] not-italic tracking-[0.06em] uppercase opacity-75">
-              — {sample.data.epigraphSource}
-            </footer>
-          )}
+        <blockquote data-chapter-epigraph-wrap class="mt-5 border-l-2 border-[var(--accent-primary)] pl-4 font-display text-lg italic opacity-85">
+          <span data-chapter-epigraph>“{sample.data.epigraph}”</span>
+          <footer
+            data-chapter-epigraph-source
+            class:list={[
+              'mt-1 font-mono text-[0.6875rem] not-italic tracking-[0.06em] uppercase opacity-75',
+              !sample.data.epigraphSource && 'hidden',
+            ]}
+          >
+            {sample.data.epigraphSource ? `— ${sample.data.epigraphSource}` : ''}
+          </footer>
         </blockquote>
       </header>
 
-      <div class="reader-prose mt-10">
+      <!-- Indikator Muat Bab -->
+      <div
+        data-loading-state
+        hidden
+        role="status"
+        aria-live="polite"
+        class="mx-auto max-w-[64ch] py-16 text-center font-mono text-xs uppercase tracking-[0.1em] text-[var(--accent-primary)]"
+      >
+        Membuka lembaran bab...
+      </div>
+
+      <!-- Wadah Prosa Aktif -->
+      <div data-prose-body class="reader-prose mt-10">
         <slot />
       </div>
 
-      <!-- Akhir Cuplikan Bergaya Halaman Buku -->
+      <!-- Penutup Bab & Navigasi Antar Bab (Bekerja Penuh di Mode Layar Penuh!) -->
       <footer class="mx-auto mt-14 max-w-[64ch] border-t border-[var(--reader-border)] pt-8">
-        <div class="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p class="type-meta text-[var(--accent-primary)]">Akhir Cuplikan {sample.data.chapterLabel}</p>
-            <p class="mt-2 font-display text-2xl leading-snug">
-              Lanjutkan penyelidikan di edisi lengkap <em>{sample.data.bookTitle}</em>.
-            </p>
+        <p data-footer-label class="type-meta text-[var(--accent-primary)]">
+          Akhir {sample.data.chapterLabel} · {sample.data.chapterTitle}
+        </p>
+        <p data-footer-subtitle class="mt-2 font-display text-2xl leading-snug">
+          {nextChapterInitial
+            ? `Bersambung ke Bab ${nextChapterInitial.number}: ${nextChapterInitial.title}`
+            : `Lanjutkan penyelidikan di edisi lengkap ${sample.data.bookTitle}.`}
+        </p>
+
+        {hasMultiChapter && (
+          <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              data-prev-chapter-btn
+              hidden
+              class="reader-nav-btn flex flex-col items-start border border-[var(--reader-border)] p-4 text-left transition-colors hover:border-[var(--accent-primary)]"
+            >
+              <span class="font-mono text-[0.625rem] uppercase tracking-[0.08em] opacity-70">
+                ← Bab Sebelumnya
+              </span>
+              <span data-prev-chapter-label class="mt-1 font-display text-xl font-medium"></span>
+            </button>
+
+            <button
+              type="button"
+              data-next-chapter-btn
+              class="reader-nav-btn-primary flex flex-col items-start border p-4 text-left transition-colors sm:col-start-2 sm:items-end sm:text-right"
+            >
+              <span class="font-mono text-[0.625rem] uppercase tracking-[0.08em] opacity-80">
+                Lanjut Membaca →
+              </span>
+              <span data-next-chapter-label class="mt-1 font-display text-xl font-medium">
+                {nextChapterInitial
+                  ? `Bab ${nextChapterInitial.number}: ${nextChapterInitial.title}`
+                  : 'Buka Edisi PDF'}
+              </span>
+            </button>
           </div>
-          <div class="flex flex-wrap gap-3">
-            <a href={buyUrl} class="btn-editorial btn-editorial-primary">
-              Lanjut ke Bab 2–25 (PDF)
+        )}
+
+        <div class="mt-5 flex flex-wrap items-center gap-2.5 border-t border-[var(--reader-border)] pt-5">
+          {hasMultiChapter && (
+            <button
+              type="button"
+              data-open-chapters-footer
+              class="reader-action-btn border border-[var(--reader-border)] px-3.5 py-2 font-mono text-[0.6875rem] uppercase tracking-[0.07em] hover:border-[var(--accent-primary)]"
+            >
+              Pilih / Cari Bab (1–{totalChapters})
+            </button>
+          )}
+          <a
+            href={buyUrl}
+            data-exit-fs-link
+            class="reader-action-btn inline-flex items-center border border-[var(--reader-border)] px-3.5 py-2 font-mono text-[0.6875rem] uppercase tracking-[0.07em] hover:border-[var(--accent-primary)]"
+          >
+            Lihat Pembaca PDF
+          </a>
+          {pdfDriveUrl && (
+            <a
+              href={pdfDriveUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="reader-action-btn inline-flex items-center border border-[var(--reader-border)] px-3.5 py-2 font-mono text-[0.6875rem] uppercase tracking-[0.07em] hover:border-[var(--accent-primary)]"
+            >
+              Google Drive ↗
             </a>
-            {pdfDriveUrl && (
-              <a
-                href={pdfDriveUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn-editorial btn-editorial-secondary"
-              >
-                Buka Google Drive ↗
-              </a>
-            )}
-            <a href={`/semesta/${seriesSlug}`} class="btn-editorial btn-editorial-secondary">
-              Brankas Semesta
-            </a>
-          </div>
+          )}
+          <a
+            href={`/semesta/${seriesSlug}`}
+            class="reader-action-btn inline-flex items-center border border-[var(--reader-border)] px-3.5 py-2 font-mono text-[0.6875rem] uppercase tracking-[0.07em] hover:border-[var(--accent-primary)]"
+          >
+            Brankas Semesta
+          </a>
         </div>
       </footer>
     </article>
   </div>
+
+  <!-- Slide-Over Drawer Indeks & Filter Pencarian Bab (Top-Layer native <dialog>, tampil mulus di atas Layar Penuh!) -->
+  {hasMultiChapter && (
+    <dialog
+      data-chapter-drawer
+      closedby="any"
+      aria-labelledby="chapter-drawer-title"
+      class="chapter-drawer m-0 mr-auto h-[100svh] max-h-none w-[min(28rem,94vw)] max-w-none border-r p-0 shadow-2xl"
+    >
+      <div class="flex h-full flex-col">
+        <!-- Header Drawer -->
+        <div class="shrink-0 border-b border-[var(--reader-border)] bg-[var(--reader-surface)] p-4 sm:p-5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="font-mono text-[0.625rem] uppercase tracking-[0.1em] text-[var(--accent-primary)]">
+                Navigasi &amp; Filter Bab
+              </p>
+              <h1 id="chapter-drawer-title" class="mt-0.5 font-display text-2xl font-medium">
+                Daftar {totalChapters} Bab Lengkap
+              </h1>
+            </div>
+            <button
+              type="button"
+              data-close-chapters
+              autofocus
+              class="border border-[var(--reader-border)] px-2.5 py-1.5 font-mono text-[0.6875rem] uppercase tracking-[0.08em] hover:border-[var(--accent-primary)]"
+            >
+              Tutup ×
+            </button>
+          </div>
+
+          <!-- Kolom Cari Bab (Nomor atau Judul) -->
+          <div class="mt-3.5">
+            <label for={`ch-search-${bookSlug}`} class="sr-only">
+              Cari nomor atau judul bab
+            </label>
+            <input
+              id={`ch-search-${bookSlug}`}
+              type="search"
+              data-ch-search
+              placeholder="Cari bab (mis. 8, Menara, Kaldera)..."
+              class="w-full border border-[var(--reader-border)] bg-[var(--reader-bg)] px-3 py-2 text-sm placeholder:opacity-55"
+            />
+          </div>
+
+          <!-- Filter Mini-Arc -->
+          <div class="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Filter bab berdasarkan Mini-Arc">
+            <button
+              type="button"
+              data-arc-filter="all"
+              aria-pressed="true"
+              class="arc-chip border border-[var(--reader-border)] px-2 py-1 font-mono text-[0.625rem] uppercase tracking-[0.05em]"
+            >
+              Semua ({totalChapters})
+            </button>
+            {arcs.map(([arcNum]) => (
+              <button
+                type="button"
+                data-arc-filter={String(arcNum)}
+                aria-pressed="false"
+                class="arc-chip border border-[var(--reader-border)] px-2 py-1 font-mono text-[0.625rem] uppercase tracking-[0.05em]"
+              >
+                Arc {arcNum}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <!-- Daftar Bab Scrollable -->
+        <div class="flex-1 overflow-y-auto divide-y divide-[var(--reader-border)]" data-ch-list>
+          {chapters.map((ch) => (
+            <button
+              type="button"
+              data-select-chapter={String(ch.number)}
+              data-arc={String(ch.arcNumber)}
+              data-search={`${ch.number} bab ${ch.number} ${ch.title} ${ch.arcLabel}`.toLowerCase()}
+              aria-current={ch.number === sample.data.chapterNumber ? 'true' : undefined}
+              class="chapter-row flex w-full items-start justify-between gap-3 px-4 py-3.5 text-left transition-colors sm:px-5"
+            >
+              <div class="flex min-w-0 items-start gap-3">
+                <span class="mt-0.5 shrink-0 font-mono text-xs font-medium text-[var(--accent-primary)]">
+                  {String(ch.number).padStart(2, '0')}
+                </span>
+                <div class="min-w-0">
+                  <p class="font-serif text-base leading-snug font-medium">
+                    {ch.title}
+                  </p>
+                  <p class="mt-0.5 truncate font-mono text-[0.625rem] uppercase tracking-[0.06em] opacity-65">
+                    {ch.arcLabel}
+                  </p>
+                </div>
+              </div>
+              <div class="shrink-0 text-right">
+                <span class="block font-mono text-[0.625rem] uppercase opacity-65">
+                  hlm. {ch.pageStart}
+                </span>
+                <span
+                  data-active-tag
+                  class:list={[
+                    'mt-0.5 inline-block font-mono text-[0.5625rem] uppercase tracking-[0.08em] text-[var(--accent-primary)]',
+                    ch.number !== sample.data.chapterNumber && 'hidden',
+                  ]}
+                >
+                  Aktif
+                </span>
+              </div>
+            </button>
+          ))}
+        </div>
+
+        <p
+          data-ch-empty
+          hidden
+          class="p-8 text-center font-serif text-sm italic opacity-70"
+        >
+          Bab tidak ditemukan. Coba ketik angka 1–{totalChapters} atau kata kunci judul.
+        </p>
+
+        <div class="shrink-0 border-t border-[var(--reader-border)] bg-[var(--reader-surface)] px-4 py-2.5 text-[0.625rem] font-mono uppercase tracking-[0.06em] opacity-70 sm:px-5">
+          Tips: Ketik angka bab lalu tekan Enter untuk lompat cepat
+        </div>
+      </div>
+    </dialog>
+  )}
 </sample-reader>
 
 <style>
   sample-reader {
+    scroll-margin-top: 4.5rem;
     --reader-bg: #F3EFE6;
     --reader-surface: #EAE4D7;
     --reader-text: #1A1918;
-    --reader-border: rgba(26, 25, 24, 0.14);
+    --reader-border: rgba(26, 25, 24, 0.16);
   }
 
   sample-reader[data-surface='paper'] {
     --reader-bg: #F3EFE6;
     --reader-surface: #EAE4D7;
     --reader-text: #1A1918;
-    --reader-border: rgba(26, 25, 24, 0.14);
+    --reader-border: rgba(26, 25, 24, 0.16);
   }
 
   sample-reader[data-surface='sepia'] {
     --reader-bg: #EADCC9;
-    --reader-surface: #E1CEB7;
+    --reader-surface: #E0CCB2;
     --reader-text: #231D16;
-    --reader-border: rgba(35, 29, 22, 0.16);
+    --reader-border: rgba(35, 29, 22, 0.18);
   }
 
   sample-reader[data-surface='night'] {
     --reader-bg: #14171C;
     --reader-surface: #1B1F26;
     --reader-text: #E5E0D8;
-    --reader-border: rgba(229, 224, 216, 0.14);
+    --reader-border: rgba(229, 224, 216, 0.16);
   }
 
   .reader-shell {
@@ -216,16 +521,82 @@ const { sample, buyUrl = '#edisi-pdf', pdfDriveUrl, seriesSlug } = Astro.props;
     top: 0;
   }
 
-  .surface-btn {
+  .surface-btn,
+  .arc-chip {
     cursor: pointer;
     opacity: 0.72;
     transition: background-color 180ms ease, opacity 180ms ease, color 180ms ease;
   }
 
-  .surface-btn[aria-pressed='true'] {
+  .surface-btn[aria-pressed='true'],
+  .arc-chip[aria-pressed='true'] {
     background-color: var(--reader-text);
+    border-color: var(--reader-text);
     color: var(--reader-bg);
     opacity: 1;
+  }
+
+  .reader-nav-btn {
+    cursor: pointer;
+    background-color: transparent;
+    color: var(--reader-text);
+  }
+
+  .reader-nav-btn-primary {
+    cursor: pointer;
+    background-color: var(--reader-text);
+    border-color: var(--reader-text);
+    color: var(--reader-bg);
+  }
+
+  .reader-nav-btn-primary:hover {
+    background-color: var(--accent-primary);
+    border-color: var(--accent-primary);
+    color: #121417;
+  }
+
+  .reader-action-btn {
+    cursor: pointer;
+    color: var(--reader-text);
+    text-decoration: none;
+    transition: border-color 180ms ease, color 180ms ease;
+  }
+
+  .chapter-drawer {
+    background-color: var(--reader-bg);
+    color: var(--reader-text);
+    border-color: var(--reader-border);
+  }
+
+  .chapter-row {
+    cursor: pointer;
+    background-color: transparent;
+    color: var(--reader-text);
+  }
+
+  .chapter-row:hover {
+    background-color: color-mix(in srgb, var(--accent-primary) 9%, transparent);
+  }
+
+  .chapter-row[aria-current='true'] {
+    background-color: color-mix(in srgb, var(--accent-primary) 14%, transparent);
+    box-shadow: inset 3px 0 0 var(--accent-primary);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .chapter-drawer[open] {
+      animation: ch-drawer-in 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes ch-drawer-in {
+      from {
+        opacity: 0;
+        transform: translateX(-24px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
   }
 </style>
 
@@ -234,26 +605,121 @@ const { sample, buyUrl = '#edisi-pdf', pdfDriveUrl, seriesSlug } = Astro.props;
   const SIZE_KEY = 'dyv-reader-fontsize';
   const FONT_STEPS = [1, 1.125, 1.25, 1.375];
 
+  interface ChapterMeta {
+    number: number;
+    label: string;
+    title: string;
+    arcNumber: number;
+    arcLabel: string;
+    pageStart: number;
+    pageEnd?: number;
+    url: string;
+  }
+
+  interface ChapterBlock {
+    type: 'heading' | 'hr' | 'p' | 'caption' | 'quote' | 'code';
+    text?: string;
+  }
+
+  interface ChapterData {
+    number: number;
+    label: string;
+    title: string;
+    arcNumber: number;
+    arcLabel: string;
+    pageStart: number;
+    pageEnd: number;
+    epigraph: string;
+    epigraphSource: string;
+    wordCount: number;
+    estimatedReadMinutes: number;
+    blocks: ChapterBlock[];
+  }
+
   class SampleReader extends HTMLElement {
     private fontIndex = 1;
+    private chapters: ChapterMeta[] = [];
+    private currentChapter = 1;
+    private activeArcFilter = 'all';
+    private cache = new Map<number, ChapterData>();
+    private initialBab1Html = '';
+    private bookSlug = '';
+
     private progressBar: HTMLElement | null = null;
     private articleEl: HTMLElement | null = null;
+    private shellEl: HTMLElement | null = null;
+    private proseBody: HTMLElement | null = null;
+    private loadingEl: HTMLElement | null = null;
     private fontDisplay: HTMLElement | null = null;
     private surfaceBtns: HTMLButtonElement[] = [];
     private fullscreenBtn: HTMLButtonElement | null = null;
     private decBtn: HTMLButtonElement | null = null;
     private incBtn: HTMLButtonElement | null = null;
-    private shellEl: HTMLElement | null = null;
+
+    // Chapter navigation elements
+    private drawer: HTMLDialogElement | null = null;
+    private openDrawerBtns: HTMLButtonElement[] = [];
+    private closeDrawerBtn: HTMLButtonElement | null = null;
+    private searchInput: HTMLInputElement | null = null;
+    private arcBtns: HTMLButtonElement[] = [];
+    private chapterRows: HTMLButtonElement[] = [];
+    private emptyEl: HTMLElement | null = null;
+    private prevTopBtn: HTMLButtonElement | null = null;
+    private nextTopBtn: HTMLButtonElement | null = null;
+    private prevFootBtn: HTMLButtonElement | null = null;
+    private nextFootBtn: HTMLButtonElement | null = null;
+    private exitFsLinks: HTMLAnchorElement[] = [];
+
+    // Resume bookmark banner
+    private resumeBanner: HTMLElement | null = null;
+    private resumeText: HTMLElement | null = null;
+    private resumeGoBtn: HTMLButtonElement | null = null;
+    private resumeDismissBtn: HTMLButtonElement | null = null;
+    private savedChapterNum = 1;
 
     connectedCallback() {
+      this.bookSlug = this.dataset.bookSlug ?? 'default';
+      this.currentChapter = Number(this.dataset.currentChapter ?? '1') || 1;
+      try {
+        this.chapters = JSON.parse(this.dataset.chapters ?? '[]');
+      } catch {
+        this.chapters = [];
+      }
+
       this.progressBar = this.querySelector('[data-progress-bar]');
       this.articleEl = this.querySelector('[data-reader-article]');
+      this.shellEl = this.querySelector('[data-reader-shell]');
+      this.proseBody = this.querySelector('[data-prose-body]');
+      this.loadingEl = this.querySelector('[data-loading-state]');
       this.fontDisplay = this.querySelector('[data-font-display]');
       this.surfaceBtns = Array.from(this.querySelectorAll<HTMLButtonElement>('[data-surface-btn]'));
       this.fullscreenBtn = this.querySelector('[data-fullscreen-btn]');
       this.decBtn = this.querySelector('[data-font-dec]');
       this.incBtn = this.querySelector('[data-font-inc]');
-      this.shellEl = this.querySelector('[data-reader-shell]');
+
+      this.drawer = this.querySelector('[data-chapter-drawer]');
+      this.openDrawerBtns = Array.from(
+        this.querySelectorAll<HTMLButtonElement>('[data-open-chapters], [data-open-chapters-footer]')
+      );
+      this.closeDrawerBtn = this.querySelector('[data-close-chapters]');
+      this.searchInput = this.querySelector('[data-ch-search]');
+      this.arcBtns = Array.from(this.querySelectorAll<HTMLButtonElement>('[data-arc-filter]'));
+      this.chapterRows = Array.from(this.querySelectorAll<HTMLButtonElement>('[data-select-chapter]'));
+      this.emptyEl = this.querySelector('[data-ch-empty]');
+      this.prevTopBtn = this.querySelector('[data-prev-chapter-top]');
+      this.nextTopBtn = this.querySelector('[data-next-chapter-top]');
+      this.prevFootBtn = this.querySelector('[data-prev-chapter-btn]');
+      this.nextFootBtn = this.querySelector('[data-next-chapter-btn]');
+      this.exitFsLinks = Array.from(this.querySelectorAll<HTMLAnchorElement>('[data-exit-fs-link]'));
+
+      this.resumeBanner = this.querySelector('[data-resume-banner]');
+      this.resumeText = this.querySelector('[data-resume-text]');
+      this.resumeGoBtn = this.querySelector('[data-resume-go]');
+      this.resumeDismissBtn = this.querySelector('[data-resume-dismiss]');
+
+      if (this.proseBody && !this.initialBab1Html) {
+        this.initialBab1Html = this.proseBody.innerHTML;
+      }
 
       try {
         const savedSurface = localStorage.getItem(SURFACE_KEY);
@@ -264,19 +730,61 @@ const { sample, buyUrl = '#edisi-pdf', pdfDriveUrl, seriesSlug } = Astro.props;
         if (!Number.isNaN(savedIdx) && savedIdx >= 0 && savedIdx < FONT_STEPS.length) {
           this.fontIndex = savedIdx;
         }
+        const bookmark = Number(localStorage.getItem(this.bookmarkKey()) ?? '1');
+        if (!Number.isNaN(bookmark) && bookmark > 1 && bookmark <= this.chapters.length) {
+          this.savedChapterNum = bookmark;
+        }
       } catch {}
 
       this.applyFontSize();
+      this.updateNavControls();
 
+      // Bind listeners
       this.decBtn?.addEventListener('click', this.onDecrease);
       this.incBtn?.addEventListener('click', this.onIncrease);
       this.fullscreenBtn?.addEventListener('click', this.onToggleFullscreen);
       this.surfaceBtns.forEach((btn) => btn.addEventListener('click', this.onSurfaceClick));
 
+      this.openDrawerBtns.forEach((btn) => btn.addEventListener('click', this.onOpenDrawer));
+      this.closeDrawerBtn?.addEventListener('click', this.onCloseDrawer);
+      this.searchInput?.addEventListener('input', this.onSearchInput);
+      this.searchInput?.addEventListener('keydown', this.onSearchKeyDown);
+      this.arcBtns.forEach((btn) => btn.addEventListener('click', this.onArcClick));
+      this.chapterRows.forEach((btn) => btn.addEventListener('click', this.onSelectChapterClick));
+
+      this.prevTopBtn?.addEventListener('click', this.onPrevChapter);
+      this.nextTopBtn?.addEventListener('click', this.onNextChapter);
+      this.prevFootBtn?.addEventListener('click', this.onPrevChapter);
+      this.nextFootBtn?.addEventListener('click', this.onNextChapter);
+
+      this.exitFsLinks.forEach((link) => link.addEventListener('click', this.onExitFsLink));
+      this.resumeGoBtn?.addEventListener('click', this.onResumeGo);
+      this.resumeDismissBtn?.addEventListener('click', this.onResumeDismiss);
+
+      if (this.drawer && !('closedBy' in HTMLDialogElement.prototype)) {
+        this.drawer.addEventListener('click', this.onBackdropClick);
+      }
+
       window.addEventListener('scroll', this.updateProgress, { passive: true });
       this.shellEl?.addEventListener('scroll', this.updateProgress, { passive: true });
       document.addEventListener('keydown', this.onKeyDown);
+      window.addEventListener('dyv-open-chapter', this.onExternalOpenChapter as EventListener);
+
+      // Check ?bab=N query parameter on initial load
+      const params = new URLSearchParams(window.location.search);
+      const requestedBab = Number(params.get('bab'));
+      if (this.chapters.length > 1 && requestedBab >= 1 && requestedBab <= this.chapters.length && requestedBab !== this.currentChapter) {
+        void this.loadChapter(requestedBab, false);
+      } else if (this.chapters.length > 1 && this.savedChapterNum > 1 && this.resumeBanner && this.resumeText) {
+        const meta = this.chapters.find((c) => c.number === this.savedChapterNum);
+        if (meta) {
+          this.resumeText.textContent = `Terakhir dibaca: Bab ${meta.number} — ${meta.title}`;
+          this.resumeBanner.hidden = false;
+        }
+      }
+
       this.updateProgress();
+      this.prefetchChapter(this.currentChapter + 1);
     }
 
     disconnectedCallback() {
@@ -285,9 +793,363 @@ const { sample, buyUrl = '#edisi-pdf', pdfDriveUrl, seriesSlug } = Astro.props;
       this.fullscreenBtn?.removeEventListener('click', this.onToggleFullscreen);
       this.surfaceBtns.forEach((btn) => btn.removeEventListener('click', this.onSurfaceClick));
 
+      this.openDrawerBtns.forEach((btn) => btn.removeEventListener('click', this.onOpenDrawer));
+      this.closeDrawerBtn?.removeEventListener('click', this.onCloseDrawer);
+      this.searchInput?.removeEventListener('input', this.onSearchInput);
+      this.searchInput?.removeEventListener('keydown', this.onSearchKeyDown);
+      this.arcBtns.forEach((btn) => btn.removeEventListener('click', this.onArcClick));
+      this.chapterRows.forEach((btn) => btn.removeEventListener('click', this.onSelectChapterClick));
+
+      this.prevTopBtn?.removeEventListener('click', this.onPrevChapter);
+      this.nextTopBtn?.removeEventListener('click', this.onNextChapter);
+      this.prevFootBtn?.removeEventListener('click', this.onPrevChapter);
+      this.nextFootBtn?.removeEventListener('click', this.onNextChapter);
+
+      this.exitFsLinks.forEach((link) => link.removeEventListener('click', this.onExitFsLink));
+      this.resumeGoBtn?.removeEventListener('click', this.onResumeGo);
+      this.resumeDismissBtn?.removeEventListener('click', this.onResumeDismiss);
+      this.drawer?.removeEventListener('click', this.onBackdropClick);
+
       window.removeEventListener('scroll', this.updateProgress);
       this.shellEl?.removeEventListener('scroll', this.updateProgress);
       document.removeEventListener('keydown', this.onKeyDown);
+      window.removeEventListener('dyv-open-chapter', this.onExternalOpenChapter as EventListener);
+    }
+
+    private bookmarkKey() {
+      return `dyv-reader-chapter-${this.bookSlug}`;
+    }
+
+    private onExternalOpenChapter = (event: CustomEvent<{ chapter: number; scrollToReader?: boolean }>) => {
+      const ch = event.detail?.chapter;
+      if (!ch || ch < 1 || ch > this.chapters.length) return;
+      void this.loadChapter(ch, event.detail?.scrollToReader !== false);
+    };
+
+    private onResumeGo = () => {
+      if (this.resumeBanner) this.resumeBanner.hidden = true;
+      void this.loadChapter(this.savedChapterNum, true);
+    };
+
+    private onResumeDismiss = () => {
+      if (this.resumeBanner) this.resumeBanner.hidden = true;
+    };
+
+    private onOpenDrawer = () => {
+      if (!this.drawer) return;
+      this.drawer.showModal();
+      const activeRow = this.chapterRows.find((r) => Number(r.dataset.selectChapter) === this.currentChapter);
+      activeRow?.scrollIntoView({ block: 'center' });
+    };
+
+    private onCloseDrawer = () => {
+      this.drawer?.close();
+    };
+
+    private onBackdropClick = (event: MouseEvent) => {
+      if (!this.drawer) return;
+      const rect = this.drawer.getBoundingClientRect();
+      if (
+        event.clientX < rect.left ||
+        event.clientX > rect.right ||
+        event.clientY < rect.top ||
+        event.clientY > rect.bottom
+      ) {
+        this.drawer.close();
+      }
+    };
+
+    private onSearchInput = () => {
+      this.filterChapterRows();
+    };
+
+    private onSearchKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Enter') return;
+      const q = (this.searchInput?.value ?? '').trim();
+      const numMatch = q.match(/^(?:bab\s*)?(\d{1,2})$/i);
+      if (numMatch) {
+        const num = Number(numMatch[1]);
+        if (num >= 1 && num <= this.chapters.length) {
+          event.preventDefault();
+          this.drawer?.close();
+          void this.loadChapter(num, true);
+          return;
+        }
+      }
+      const visible = this.chapterRows.filter((r) => !r.hidden);
+      if (visible.length === 1) {
+        event.preventDefault();
+        const num = Number(visible[0].dataset.selectChapter);
+        this.drawer?.close();
+        void this.loadChapter(num, true);
+      }
+    };
+
+    private onArcClick = (event: Event) => {
+      const btn = event.currentTarget as HTMLButtonElement;
+      this.activeArcFilter = btn.dataset.arcFilter ?? 'all';
+      this.arcBtns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      this.filterChapterRows();
+    };
+
+    private filterChapterRows() {
+      const q = (this.searchInput?.value ?? '').trim().toLowerCase();
+      let shown = 0;
+      this.chapterRows.forEach((row) => {
+        const arc = row.dataset.arc ?? '';
+        const text = row.dataset.search ?? '';
+        const matchArc = this.activeArcFilter === 'all' || arc === this.activeArcFilter;
+        const matchQuery = !q || text.includes(q);
+        const visible = matchArc && matchQuery;
+        row.hidden = !visible;
+        if (visible) shown += 1;
+      });
+      if (this.emptyEl) this.emptyEl.hidden = shown > 0;
+    }
+
+    private onSelectChapterClick = (event: Event) => {
+      const btn = event.currentTarget as HTMLButtonElement;
+      const num = Number(btn.dataset.selectChapter);
+      if (!num) return;
+      this.drawer?.close();
+      void this.loadChapter(num, true);
+    };
+
+    private onPrevChapter = () => {
+      if (this.currentChapter > 1) {
+        void this.loadChapter(this.currentChapter - 1, true);
+      }
+    };
+
+    private onNextChapter = () => {
+      if (this.currentChapter < this.chapters.length) {
+        void this.loadChapter(this.currentChapter + 1, true);
+      } else {
+        const nextBookUrl = this.dataset.nextBookUrl;
+        if (nextBookUrl) {
+          this.setFullscreen(false);
+          window.location.href = nextBookUrl;
+        }
+      }
+    };
+
+    private onExitFsLink = (event: Event) => {
+      const link = event.currentTarget as HTMLAnchorElement;
+      const href = link.getAttribute('href') ?? '';
+      if (href.startsWith('#') && this.dataset.fullscreen === 'true') {
+        event.preventDefault();
+        this.setFullscreen(false);
+        const target = document.querySelector(href);
+        requestAnimationFrame(() => {
+          target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+    };
+
+    private prefetchChapter(num: number) {
+      if (num < 1 || num > this.chapters.length || this.cache.has(num)) return;
+      const meta = this.chapters.find((c) => c.number === num);
+      if (!meta) return;
+      fetch(meta.url)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: ChapterData | null) => {
+          if (data) this.cache.set(num, data);
+        })
+        .catch(() => {});
+    }
+
+    private async fetchChapter(num: number): Promise<ChapterData> {
+      const cached = this.cache.get(num);
+      if (cached) return cached;
+      const meta = this.chapters.find((c) => c.number === num);
+      if (!meta) throw new Error('Bab tidak ditemukan.');
+      const res = await fetch(meta.url);
+      if (!res.ok) throw new Error(`Gagal memuat Bab ${num} (HTTP ${res.status})`);
+      const data = (await res.json()) as ChapterData;
+      this.cache.set(num, data);
+      return data;
+    }
+
+    private async loadChapter(num: number, scrollTop: boolean) {
+      if (!this.proseBody) return;
+      if (this.resumeBanner) this.resumeBanner.hidden = true;
+
+      if (this.loadingEl) {
+        this.loadingEl.textContent = `Membuka Bab ${num}...`;
+        this.loadingEl.hidden = false;
+      }
+      this.proseBody.hidden = true;
+
+      try {
+        const data = await this.fetchChapter(num);
+        this.currentChapter = data.number;
+        this.dataset.currentChapter = String(data.number);
+
+        // Update Header
+        const setTxt = (sel: string, val: string) => {
+          const el = this.querySelector(sel);
+          if (el) el.textContent = val;
+        };
+
+        setTxt('[data-toolbar-bab]', `Bab ${data.number}/${this.chapters.length}`);
+        setTxt('[data-toolbar-title]', `· ${data.title}`);
+        setTxt(
+          '[data-toolbar-meta]',
+          `${data.wordCount.toLocaleString('id-ID')} kata · ±${data.estimatedReadMinutes} mnt · hlm. ${data.pageStart}–${data.pageEnd}`
+        );
+        setTxt('[data-chapter-stamp]', `EDISI CETAK FINAL · HALAMAN ${data.pageStart}–${data.pageEnd} · TAHUN 87 EA`);
+        setTxt('[data-chapter-arc]', data.arcLabel);
+        setTxt('[data-chapter-heading]', `${data.label}: ${data.title}`);
+
+        const epiWrap = this.querySelector<HTMLElement>('[data-chapter-epigraph-wrap]');
+        const epiSrc = this.querySelector<HTMLElement>('[data-chapter-epigraph-source]');
+        if (epiWrap) {
+          if (data.epigraph) {
+            epiWrap.hidden = false;
+            setTxt('[data-chapter-epigraph]', `“${data.epigraph}”`);
+            if (epiSrc) {
+              epiSrc.textContent = data.epigraphSource ? `— ${data.epigraphSource}` : '';
+              epiSrc.classList.toggle('hidden', !data.epigraphSource);
+            }
+          } else {
+            epiWrap.hidden = true;
+          }
+        }
+
+        // Render XSS-safe DOM blocks
+        const frag = document.createDocumentFragment();
+        for (const blk of data.blocks) {
+          if (blk.type === 'hr') {
+            frag.appendChild(document.createElement('hr'));
+          } else if (blk.type === 'heading') {
+            const h3 = document.createElement('h3');
+            h3.textContent = blk.text ?? '';
+            frag.appendChild(h3);
+          } else if (blk.type === 'caption') {
+            const aside = document.createElement('aside');
+            aside.className = 'scene-note';
+            const lbl = document.createElement('span');
+            lbl.className = 'scene-note-label';
+            lbl.textContent = 'Catatan Ilustrasi Edisi Cetak';
+            aside.appendChild(lbl);
+            aside.appendChild(document.createTextNode(blk.text ?? ''));
+            frag.appendChild(aside);
+          } else if (blk.type === 'code') {
+            const bq = document.createElement('blockquote');
+            const code = document.createElement('code');
+            code.textContent = blk.text ?? '';
+            bq.appendChild(code);
+            frag.appendChild(bq);
+          } else if (blk.type === 'quote') {
+            const bq = document.createElement('blockquote');
+            bq.textContent = blk.text ?? '';
+            frag.appendChild(bq);
+          } else {
+            const p = document.createElement('p');
+            p.textContent = blk.text ?? '';
+            frag.appendChild(p);
+          }
+        }
+
+        this.proseBody.replaceChildren(frag);
+        this.proseBody.hidden = false;
+        if (this.loadingEl) this.loadingEl.hidden = true;
+
+        this.updateNavControls();
+
+        // Simpan bookmark & sinkronkan URL ?bab=N
+        try {
+          localStorage.setItem(this.bookmarkKey(), String(data.number));
+        } catch {}
+
+        const url = new URL(window.location.href);
+        if (data.number === 1) {
+          url.searchParams.delete('bab');
+        } else {
+          url.searchParams.set('bab', String(data.number));
+        }
+        window.history.replaceState({}, '', url.toString());
+
+        // Scroll ke awal bab (bekerja baik di mode normal maupun Layar Penuh!)
+        if (scrollTop) {
+          if (this.dataset.fullscreen === 'true' && this.shellEl) {
+            this.shellEl.scrollTo({ top: 0, behavior: 'smooth' });
+          } else {
+            this.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }
+
+        this.updateProgress();
+        this.prefetchChapter(data.number + 1);
+      } catch (err) {
+        if (this.loadingEl) {
+          this.loadingEl.textContent =
+            err instanceof Error
+              ? `${err.message} — Silakan muat ulang atau buka Edisi PDF.`
+              : 'Gagal memuat bab. Coba lagi.';
+          this.loadingEl.hidden = false;
+        }
+      }
+    }
+
+    private updateNavControls() {
+      if (this.chapters.length <= 1) return;
+      const curMeta = this.chapters.find((c) => c.number === this.currentChapter);
+      const prevMeta = this.chapters.find((c) => c.number === this.currentChapter - 1);
+      const nextMeta = this.chapters.find((c) => c.number === this.currentChapter + 1);
+
+      if (this.prevTopBtn) this.prevTopBtn.disabled = !prevMeta;
+      if (this.nextTopBtn) this.nextTopBtn.disabled = !nextMeta;
+
+      const footLabel = this.querySelector('[data-footer-label]');
+      const footSub = this.querySelector('[data-footer-subtitle]');
+      if (footLabel && curMeta) {
+        footLabel.textContent = `Akhir ${curMeta.label} · ${curMeta.title}`;
+      }
+      if (footSub) {
+        if (nextMeta) {
+          footSub.textContent = `Bersambung ke Bab ${nextMeta.number}: ${nextMeta.title}`;
+        } else {
+          footSub.textContent = this.dataset.nextBookTitle
+            ? `Akhir Buku I · Bersambung ke ${this.dataset.nextBookTitle}`
+            : 'Akhir Naskah Buku I — Terima kasih telah membaca.';
+        }
+      }
+
+      if (this.prevFootBtn) {
+        if (prevMeta) {
+          this.prevFootBtn.hidden = false;
+          const lbl = this.prevFootBtn.querySelector('[data-prev-chapter-label]');
+          if (lbl) lbl.textContent = `Bab ${prevMeta.number}: ${prevMeta.title}`;
+        } else {
+          this.prevFootBtn.hidden = true;
+        }
+      }
+
+      if (this.nextFootBtn) {
+        const lbl = this.nextFootBtn.querySelector('[data-next-chapter-label]');
+        if (nextMeta) {
+          this.nextFootBtn.hidden = false;
+          if (lbl) lbl.textContent = `Bab ${nextMeta.number}: ${nextMeta.title}`;
+        } else if (this.dataset.nextBookUrl) {
+          this.nextFootBtn.hidden = false;
+          if (lbl) lbl.textContent = this.dataset.nextBookTitle || 'Lihat Buku Berikutnya';
+        } else {
+          this.nextFootBtn.hidden = true;
+        }
+      }
+
+      // Highlight active row inside chapter drawer
+      this.chapterRows.forEach((row) => {
+        const isCurrent = Number(row.dataset.selectChapter) === this.currentChapter;
+        if (isCurrent) {
+          row.setAttribute('aria-current', 'true');
+        } else {
+          row.removeAttribute('aria-current');
+        }
+        const tag = row.querySelector('[data-active-tag]');
+        tag?.classList.toggle('hidden', !isCurrent);
+      });
     }
 
     private onDecrease = () => {
@@ -333,19 +1195,22 @@ const { sample, buyUrl = '#edisi-pdf', pdfDriveUrl, seriesSlug } = Astro.props;
       });
     }
 
-    private onToggleFullscreen = () => {
-      const next = this.dataset.fullscreen !== 'true';
+    private setFullscreen(next: boolean) {
       this.dataset.fullscreen = String(next);
       if (this.fullscreenBtn) {
         this.fullscreenBtn.setAttribute('aria-pressed', String(next));
-        this.fullscreenBtn.textContent = next ? 'Keluar Layar Penuh' : 'Layar Penuh';
+        this.fullscreenBtn.textContent = next ? 'Keluar ×' : 'Layar Penuh';
       }
       this.updateProgress();
+    }
+
+    private onToggleFullscreen = () => {
+      this.setFullscreen(this.dataset.fullscreen !== 'true');
     };
 
     private onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && this.dataset.fullscreen === 'true') {
-        this.onToggleFullscreen();
+      if (event.key === 'Escape' && this.dataset.fullscreen === 'true' && !this.drawer?.open) {
+        this.setFullscreen(false);
       }
     };
 
