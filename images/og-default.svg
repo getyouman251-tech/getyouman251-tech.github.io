@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none">
+  <rect width="1200" height="630" fill="#121417"/>
+  <rect x="40" y="40" width="1120" height="550" stroke="#C59B5F" stroke-opacity="0.3" stroke-width="1"/>
+  <line x1="80" y1="120" x2="1120" y2="120" stroke="#EAE6DF" stroke-opacity="0.16" stroke-width="1"/>
+  <line x1="80" y1="510" x2="1120" y2="510" stroke="#EAE6DF" stroke-opacity="0.16" stroke-width="1"/>
+  <circle cx="940" cy="315" r="145" stroke="#C59B5F" stroke-opacity="0.55" stroke-width="1.5"/>
+  <circle cx="940" cy="315" r="102" stroke="#EAE6DF" stroke-opacity="0.25" stroke-width="1" stroke-dasharray="4 6"/>
+  <circle cx="940" cy="315" r="6" fill="#B84242"/>
+  <text x="80" y="96" fill="#C59B5F" font-family="monospace" font-size="16" letter-spacing="4">RUANG BACA &amp; ARSIP INTERAKTIF · EDISI SASTRA</text>
+  <text x="80" y="255" fill="#EAE6DF" font-family="Georgia, serif" font-size="64" font-style="italic">Cincin Nol:</text>
+  <text x="80" y="330" fill="#EAE6DF" font-family="Georgia, serif" font-size="56">Kalkulasi di Balik Kabut</text>
+  <text x="80" y="405" fill="#9CA3AF" font-family="Georgia, serif" font-size="26">Karya Diva Yoga Vernanda — Pentalogi Fiksi Ilmiah Noir</text>
+  <text x="80" y="555" fill="#9CA3AF" font-family="monospace" font-size="15" letter-spacing="3">KATALOG · BRANKAS SEMESTA · SAMPLE READER</text>
+</svg>
