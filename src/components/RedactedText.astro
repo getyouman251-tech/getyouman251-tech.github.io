@@ -1,0 +1,139 @@
+---
+import type { SpoilerLevel } from '../utils/archival';
+import { SPOILER_LABELS, SPOILER_ORDER } from '../utils/archival';
+
+interface Props {
+  text: string;
+  spoilerLevel?: SpoilerLevel;
+  label?: string;
+}
+
+const { text, spoilerLevel = 'book-1', label } = Astro.props;
+const order = SPOILER_ORDER[spoilerLevel];
+const displayLabel = label ?? `Tersensor · ${SPOILER_LABELS[spoilerLevel]}`;
+---
+
+<redacted-text
+  class="inline-block max-w-full align-baseline"
+  data-spoiler-order={String(order)}
+  data-spoiler-level={spoilerLevel}
+  data-revealed="false"
+>
+  <button
+    type="button"
+    data-redact-btn
+    aria-expanded="false"
+    aria-label={`${displayLabel}. Klik untuk menyingkap catatan tersensor.`}
+    class="redacted-btn group relative inline-block border border-[var(--border-hairline)] px-2 py-1 text-left font-serif text-sm leading-relaxed text-[var(--text-primary)]"
+  >
+    <span class="redacted-secret">{text}</span>
+    <span
+      aria-hidden="true"
+      class="redacted-bar pointer-events-none absolute inset-0 flex items-center justify-between gap-2 px-2.5 font-mono text-[0.625rem] tracking-[0.08em] uppercase"
+    >
+      <span class="truncate">{displayLabel}</span>
+      <span class="shrink-0 opacity-80">[ Singkap ]</span>
+    </span>
+  </button>
+</redacted-text>
+
+<style>
+  .redacted-btn {
+    cursor: pointer;
+    background-color: color-mix(in srgb, var(--accent-stamp) 6%, var(--bg-surface));
+    transition: border-color 220ms var(--ease-editorial);
+  }
+
+  .redacted-btn:hover {
+    border-color: var(--accent-stamp);
+  }
+
+  .redacted-bar {
+    background-color: var(--ink-redaction);
+    color: var(--ink-redaction-text);
+    transform-origin: right center;
+    transform: scaleX(1);
+    transition:
+      transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 240ms ease;
+  }
+
+  redacted-text[data-revealed='true'] .redacted-bar {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+
+  .redacted-secret {
+    opacity: 0;
+    transition: opacity 220ms ease 100ms;
+  }
+
+  redacted-text[data-revealed='true'] .redacted-secret {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .redacted-bar {
+      transition: opacity 150ms ease;
+      transform: none;
+    }
+    redacted-text[data-revealed='true'] .redacted-bar {
+      transform: none;
+      opacity: 0;
+    }
+    .redacted-secret {
+      transition: opacity 150ms ease;
+    }
+  }
+</style>
+
+<script>
+  const SPOILER_KEY = 'dyv-spoiler-guard';
+
+  class RedactedText extends HTMLElement {
+    private btn: HTMLButtonElement | null = null;
+    private manualOverride = false;
+
+    connectedCallback() {
+      this.btn = this.querySelector('[data-redact-btn]');
+      this.btn?.addEventListener('click', this.onToggle);
+      window.addEventListener('dyv-spoiler-change', this.onGlobalChange);
+      this.syncWithGuard();
+    }
+
+    disconnectedCallback() {
+      this.btn?.removeEventListener('click', this.onToggle);
+      window.removeEventListener('dyv-spoiler-change', this.onGlobalChange);
+    }
+
+    private onToggle = () => {
+      this.manualOverride = !this.manualOverride;
+      const isNowRevealed = this.dataset.revealed !== 'true';
+      this.setRevealed(isNowRevealed);
+    };
+
+    private onGlobalChange = () => {
+      this.manualOverride = false;
+      this.syncWithGuard();
+    };
+
+    private syncWithGuard() {
+      if (this.manualOverride) return;
+      const requiredOrder = Number(this.dataset.spoilerOrder ?? '1');
+      let readerOrder = 0;
+      try {
+        readerOrder = Number(localStorage.getItem(SPOILER_KEY) ?? '0');
+      } catch {}
+      this.setRevealed(readerOrder >= requiredOrder);
+    }
+
+    private setRevealed(revealed: boolean) {
+      this.dataset.revealed = String(revealed);
+      this.btn?.setAttribute('aria-expanded', String(revealed));
+    }
+  }
+
+  if (!customElements.get('redacted-text')) {
+    customElements.define('redacted-text', RedactedText);
+  }
+</script>

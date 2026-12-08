@@ -1,0 +1,380 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import EditorialBookCover from '../../components/EditorialBookCover.astro';
+import SampleReader from '../../components/SampleReader.astro';
+import SceneExhibits from '../../components/SceneExhibits.astro';
+import PdfEmbedReader from '../../components/PdfEmbedReader.astro';
+import { hasPublicAsset } from '../../utils/archival';
+
+export async function getStaticPaths() {
+  const books = await getCollection('books');
+  return books.map((book) => ({
+    params: { slug: book.data.slug },
+    props: { book },
+  }));
+}
+
+const { book } = Astro.props;
+const { Content: DossierContent } = await render(book);
+
+const allSamples = await getCollection('samples');
+const sampleEntry = book.data.hasSampleChapter
+  ? allSamples.find(
+      (s) => s.data.bookSlug === book.data.slug || s.id === book.data.sampleSlug
+    )
+  : undefined;
+
+const renderedSample = sampleEntry ? await render(sampleEntry) : null;
+const SampleContent = renderedSample?.Content;
+
+const allBooks = (await getCollection('books'))
+  .filter((b) => b.data.seriesSlug === book.data.seriesSlug)
+  .sort((a, b) => a.data.bookNumber - b.data.bookNumber);
+
+const currentIdx = allBooks.findIndex((b) => b.data.slug === book.data.slug);
+const prevBook = currentIdx > 0 ? allBooks[currentIdx - 1] : null;
+const nextBook = currentIdx >= 0 && currentIdx < allBooks.length - 1 ? allBooks[currentIdx + 1] : null;
+
+const statusLabelMap = {
+  available: 'Tersedia',
+  writing: 'Dalam Penulisan',
+  planned: 'Direncanakan',
+} as const;
+
+const ogImage = hasPublicAsset(book.data.mockupImage)
+  ? book.data.mockupImage!
+  : hasPublicAsset(book.data.coverFront)
+    ? book.data.coverFront
+    : '/images/og-default.svg';
+---
+
+<BaseLayout
+  title={`${book.data.title} — Dossier & Ruang Baca | Diva Yoga Vernanda`}
+  description={book.data.synopsisShort}
+  ogImage={ogImage}
+  ogType="book"
+  themeAccent={book.data.themeAccent}
+  currentPath={`/buku/${book.data.slug}`}
+>
+  <!-- Header Dossier Split-Screen -->
+  <section class="border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]/55 py-12 sm:py-16">
+    <div class="editorial-container">
+      <nav aria-label="Breadcrumb" class="mb-8 flex flex-wrap items-center gap-2 font-mono text-[0.6875rem] tracking-[0.08em] uppercase text-[var(--text-secondary)]">
+        <a href="/" class="hover:text-[var(--accent-primary)]">Beranda</a>
+        <span aria-hidden="true">/</span>
+        <a href="/#katalog" class="hover:text-[var(--accent-primary)]">{book.data.series}</a>
+        <span aria-hidden="true">/</span>
+        <span class="text-[var(--text-primary)]">{book.data.catalogCode}</span>
+      </nav>
+
+      <div class="editorial-grid items-start gap-y-10">
+        <!-- Sampul Besar & Punggung Proporsional -->
+        <div class="col-span-4 lg:col-span-5">
+          <div class="mx-auto max-w-[390px]">
+            <EditorialBookCover
+              title={book.data.title}
+              shortTitle={book.data.shortTitle}
+              series={book.data.series}
+              romanNumeral={book.data.romanNumeral}
+              catalogCode={book.data.catalogCode}
+              spineWidthMm={book.data.spineWidthMm}
+              themeAccent={book.data.themeAccent}
+              secondaryAccent={book.data.secondaryAccent}
+              coverFront={book.data.coverFront}
+              coverSpine={book.data.coverSpine}
+              motif={book.data.motif}
+              size="lg"
+            />
+            <p class="mt-4 text-center font-mono text-[0.6875rem] tracking-[0.08em] uppercase text-[var(--text-secondary)]">
+              Proporsi Fisik {book.data.format} · Punggung {book.data.spineWidthMm} mm
+            </p>
+          </div>
+        </div>
+
+        <!-- Bibliografi Lengkap & Tombol Aksi -->
+        <div class="col-span-4 lg:col-span-7">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="type-meta text-[var(--accent-primary)]">
+              {book.data.series} · Buku {book.data.romanNumeral} dari {book.data.totalBooksInSeries}
+            </span>
+            <span class="stamp-badge">{statusLabelMap[book.data.status]}</span>
+          </div>
+
+          <h1 class="type-display mt-4 text-[var(--text-primary)]">
+            {book.data.title}
+          </h1>
+
+          {book.data.tagline && (
+            <p class="mt-3 font-mono text-xs tracking-[0.1em] uppercase text-[var(--accent-primary)]">
+              {book.data.tagline}
+            </p>
+          )}
+
+          <p class="type-editorial-sub mt-4 text-[var(--text-secondary)]">
+            “{book.data.epigraph}”
+          </p>
+
+          <p class="mt-5 max-w-[60ch] font-serif text-base leading-relaxed text-[var(--text-primary)]">
+            {book.data.backCoverBlurb}
+          </p>
+
+          <!-- Tabel Spesifikasi Bibliografi -->
+          <dl class="mt-8 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-[var(--border-hairline)] py-5 sm:grid-cols-3">
+            <div>
+              <dt class="type-meta-sm text-[var(--text-secondary)]">Kode Katalog</dt>
+              <dd class="mt-1 font-mono text-xs text-[var(--text-primary)]">{book.data.catalogCode}</dd>
+            </div>
+            <div>
+              <dt class="type-meta-sm text-[var(--text-secondary)]">Halaman &amp; Bab</dt>
+              <dd class="mt-1 font-mono text-xs text-[var(--text-primary)]">
+                {book.data.pageCount} Hlm · {book.data.chapterCount} Bab ({book.data.miniArcCount} Mini-Arc)
+              </dd>
+            </div>
+            <div>
+              <dt class="type-meta-sm text-[var(--text-secondary)]">Tahun Rilis</dt>
+              <dd class="mt-1 font-mono text-xs text-[var(--text-primary)]">{book.data.publishedYear}</dd>
+            </div>
+            <div>
+              <dt class="type-meta-sm text-[var(--text-secondary)]">Format Fisik</dt>
+              <dd class="mt-1 font-mono text-xs text-[var(--text-primary)]">{book.data.format}</dd>
+            </div>
+            <div>
+              <dt class="type-meta-sm text-[var(--text-secondary)]">
+                {book.data.illustrationCount ? 'Ilustrasi Kunci' : 'Atmosfer'}
+              </dt>
+              <dd class="mt-1 font-mono text-xs text-[var(--text-primary)]">
+                {book.data.illustrationCount
+                  ? `${book.data.illustrationCount} Ilustrasi Adegan`
+                  : book.data.atmosphereNote}
+              </dd>
+            </div>
+            <div>
+              <dt class="type-meta-sm text-[var(--text-secondary)]">Progres Naskah</dt>
+              <dd class="mt-1 font-mono text-xs text-[var(--accent-primary)]">
+                {book.data.progressPercent}% ({book.data.statusNote})
+              </dd>
+            </div>
+          </dl>
+
+          <!-- Aksi Baca Bab 1, PDF & Google Drive -->
+          <div class="mt-8 flex flex-wrap items-center gap-3">
+            {book.data.hasSampleChapter && sampleEntry && (
+              <a href="#ruang-baca" class="btn-editorial btn-editorial-primary">
+                Baca {sampleEntry.data.chapterLabel} Lengkap
+              </a>
+            )}
+            {book.data.buyLinks.map((link) => (
+              <a
+                href={link.url}
+                target={link.external ? '_blank' : undefined}
+                rel={link.external ? 'noopener noreferrer' : undefined}
+                class="btn-editorial btn-editorial-secondary"
+              >
+                <span>{link.label}{link.external ? ' ↗' : ''}</span>
+              </a>
+            ))}
+            <a
+              href={`/semesta/${book.data.seriesSlug}`}
+              class="font-mono text-xs tracking-[0.08em] uppercase text-[var(--accent-primary)] underline underline-offset-4 hover:text-[var(--text-primary)]"
+            >
+              Telusuri Lore Seri →
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Esai Kuratorial Buku -->
+  <section class="editorial-container py-12">
+    <div class="editorial-grid">
+      <div class="col-span-4 lg:col-span-3">
+        <p class="type-meta text-[var(--accent-primary)]">Catatan Arsip</p>
+      </div>
+      <div class="col-span-4 lg:col-span-8">
+        <div class="type-body-serif max-w-[64ch] space-y-4 text-[var(--text-secondary)]">
+          <DossierContent />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pembaca PDF Lengkap Edisi Cetak Final (Google Drive Facade) -->
+  {book.data.pdfDriveId && book.data.pdfDriveUrl && (
+    <section id="edisi-pdf" aria-labelledby="pdf-heading" class="editorial-container py-10">
+      <div class="mb-6 border-t border-[var(--border-hairline)] pt-10">
+        <p class="type-meta text-[var(--accent-primary)]">Edisi Cetak Final · Google Drive Arsip</p>
+        <h2 id="pdf-heading" class="type-section-title mt-1">
+          Baca &amp; Unduh Buku Lengkap (PDF)
+        </h2>
+      </div>
+
+      <PdfEmbedReader
+        title={book.data.title}
+        driveId={book.data.pdfDriveId}
+        driveViewUrl={book.data.pdfDriveUrl}
+        pageCount={book.data.pageCount}
+        fileSize={book.data.pdfFileSize}
+        editionLabel={book.data.pdfEditionLabel}
+        illustrationCount={book.data.illustrationCount}
+        mockupImage={book.data.mockupImage}
+      />
+    </section>
+  )}
+
+  <!-- Daftar Isi Lengkap (5 Mini-Arc · 25 Bab) -->
+  {book.data.toc.length > 0 && (
+    <section id="daftar-isi" aria-labelledby="toc-heading" class="editorial-container py-10">
+      <div class="mb-8 flex flex-wrap items-end justify-between gap-4 border-t border-[var(--border-hairline)] pt-10">
+        <div>
+          <p class="type-meta text-[var(--accent-primary)]">Struktur Naskah Resmi</p>
+          <h2 id="toc-heading" class="type-section-title mt-1">
+            Daftar Isi ({book.data.miniArcCount} Mini-Arc · {book.data.chapterCount} Bab)
+          </h2>
+        </div>
+        <a
+          href="#ruang-baca"
+          class="font-mono text-xs uppercase tracking-[0.08em] text-[var(--accent-primary)] underline underline-offset-4"
+        >
+          Mulai dari Bab 1 →
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {book.data.toc.map((arc) => (
+          <div class="hairline-box p-5">
+            <div class="border-b border-[var(--border-hairline)] pb-3">
+              <span class="type-meta-sm text-[var(--accent-primary)]">{arc.arcLabel}</span>
+              <h3 class="mt-1 font-display text-2xl font-medium text-[var(--text-primary)]">
+                {arc.arcTitle}
+              </h3>
+            </div>
+            <ol class="mt-3 divide-y divide-[var(--border-hairline)] text-sm">
+              {arc.chapters.map((ch) => (
+                <li class="flex items-baseline justify-between gap-3 py-2">
+                  <span class="font-serif text-[var(--text-primary)]">
+                    <span class="mr-2 font-mono text-[0.6875rem] text-[var(--text-secondary)]">
+                      {String(ch.number).padStart(2, '0')}
+                    </span>
+                    {ch.number === 1 && book.data.hasSampleChapter ? (
+                      <a href="#ruang-baca" class="underline decoration-[var(--accent-primary)] underline-offset-4 hover:text-[var(--accent-primary)]">
+                        {ch.title}
+                      </a>
+                    ) : (
+                      ch.title
+                    )}
+                  </span>
+                  <span class="shrink-0 font-mono text-[0.6875rem] text-[var(--text-secondary)]">
+                    hlm. {ch.page}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <!-- Interactive Sample Reader atau Status Persiapan -->
+  <section id="ruang-baca" aria-labelledby="sample-heading" class="editorial-container py-10">
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-4 border-t border-[var(--border-hairline)] pt-10">
+      <div>
+        <p class="type-meta text-[var(--accent-primary)]">Interactive Sample Reader · Naskah Asli</p>
+        <h2 id="sample-heading" class="type-section-title mt-1">
+          {sampleEntry ? 'Ruang Baca Bab 1 Lengkap' : 'Status Naskah & Cuplikan'}
+        </h2>
+      </div>
+      {book.data.pdfDriveUrl && (
+        <a
+          href="#edisi-pdf"
+          class="font-mono text-xs uppercase tracking-[0.08em] text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--accent-primary)]"
+        >
+          Lompat ke Pembaca PDF Lengkap ↑
+        </a>
+      )}
+    </div>
+
+    {sampleEntry && SampleContent ? (
+      <SampleReader
+        sample={sampleEntry}
+        buyUrl={book.data.pdfDriveId ? '#edisi-pdf' : book.data.buyLinks[0]?.url}
+        pdfDriveUrl={book.data.pdfDriveUrl}
+        seriesSlug={book.data.seriesSlug}
+      >
+        <SampleContent />
+      </SampleReader>
+    ) : (
+      <div class="hairline-box p-8 sm:p-10">
+        <p class="type-meta text-[var(--accent-primary)]">{book.data.statusNote}</p>
+        <h3 class="mt-2 font-display text-3xl text-[var(--text-primary)]">
+          Cuplikan Bab 1 belum dibuka untuk publik.
+        </h3>
+        <p class="mt-3 max-w-[58ch] font-serif text-base leading-relaxed text-[var(--text-secondary)]">
+          Naskah volume ini berada pada tahap <strong>{statusLabelMap[book.data.status]}</strong> ({book.data.progressPercent}%).
+          Pembaca yang ingin menerima cuplikan bab pembuka saat resmi dirilis dapat meninggalkan alamat surel pada halaman kabar rilis.
+        </p>
+        <div class="mt-6 flex flex-wrap gap-3">
+          <a href="/penulis#kabar-rilis" class="btn-editorial btn-editorial-primary">
+            Ikuti Kabar Rilis Buku {book.data.romanNumeral}
+          </a>
+          <a href="/buku/cincin-nol-kalkulasi-di-balik-kabut#ruang-baca" class="btn-editorial btn-editorial-secondary">
+            Baca Bab 1 Buku I
+          </a>
+        </div>
+      </div>
+    )}
+  </section>
+
+  <!-- Lampiran Ilustrasi Kunci (Scene Exhibits) -->
+  {book.data.exhibits.length > 0 && (
+    <section aria-labelledby="exhibits-heading" class="editorial-container py-12">
+      <div class="mb-8 border-t border-[var(--border-hairline)] pt-12">
+        <p class="type-meta text-[var(--accent-primary)]">
+          Scene Exhibits · {book.data.illustrationCount ? `Pilihan dari ${book.data.illustrationCount} Ilustrasi Resmi` : 'Arsip Visual'}
+        </p>
+        <h2 id="exhibits-heading" class="type-section-title mt-2">
+          Lampiran Sampul &amp; Ilustrasi Kunci
+        </h2>
+      </div>
+
+      <SceneExhibits exhibits={book.data.exhibits} bookTitle={book.data.title} />
+    </section>
+  )}
+
+  <!-- Navigasi Antar Volume Seri -->
+  <nav
+    aria-label="Navigasi antar volume seri"
+    class="editorial-container mt-12 border-t border-[var(--border-hairline)] pt-8"
+  >
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div>
+        {prevBook && (
+          <a
+            href={`/buku/${prevBook.data.slug}`}
+            class="hairline-box block p-5 hover:border-[var(--accent-primary)]"
+          >
+            <span class="type-meta-sm text-[var(--text-secondary)]">← Volume Sebelumnya</span>
+            <p class="mt-1 font-display text-2xl text-[var(--text-primary)]">
+              Buku {prevBook.data.romanNumeral}: {prevBook.data.shortTitle}
+            </p>
+          </a>
+        )}
+      </div>
+      <div>
+        {nextBook && (
+          <a
+            href={`/buku/${nextBook.data.slug}`}
+            class="hairline-box block p-5 text-left hover:border-[var(--accent-primary)] sm:text-right"
+          >
+            <span class="type-meta-sm text-[var(--text-secondary)]">Volume Berikutnya →</span>
+            <p class="mt-1 font-display text-2xl text-[var(--text-primary)]">
+              Buku {nextBook.data.romanNumeral}: {nextBook.data.shortTitle}
+            </p>
+          </a>
+        )}
+      </div>
+    </div>
+  </nav>
+</BaseLayout>

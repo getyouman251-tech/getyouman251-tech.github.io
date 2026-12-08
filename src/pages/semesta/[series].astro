@@ -1,0 +1,74 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import LoreVault from '../../components/LoreVault.astro';
+
+export async function getStaticPaths() {
+  const allLore = await getCollection('lore');
+  const seriesMap = new Map<string, string>();
+  for (const item of allLore) {
+    seriesMap.set(item.data.seriesSlug, item.data.series);
+  }
+  return Array.from(seriesMap.entries()).map(([seriesSlug, seriesName]) => ({
+    params: { series: seriesSlug },
+    props: { seriesSlug, seriesName },
+  }));
+}
+
+const { seriesSlug, seriesName } = Astro.props;
+const allLore = await getCollection('lore');
+const seriesLore = allLore.filter((entry) => entry.data.seriesSlug === seriesSlug);
+
+const pathways = seriesLore
+  .filter((e) => e.data.category === 'pathway')
+  .sort((a, b) => (a.data.pathwayNumber ?? 99) - (b.data.pathwayNumber ?? 99));
+
+const artifacts = seriesLore
+  .filter((e) => e.data.category === 'artifact')
+  .sort((a, b) => a.data.code.localeCompare(b.data.code));
+
+const characters = seriesLore
+  .filter((e) => e.data.category === 'character')
+  .sort((a, b) => a.data.code.localeCompare(b.data.code));
+---
+
+<BaseLayout
+  title={`Brankas Semesta: ${seriesName} — Arsip Lore & Artefak | Diva Yoga Vernanda`}
+  description={`Jelajahi 27 Pathways of Science, Arsip Artefak Dual-Use, dan Indeks Tokoh Utama dalam semesta ${seriesName} lengkap dengan Spoiler Guard.`}
+  currentPath={`/semesta/${seriesSlug}`}
+>
+  <section class="editorial-container pt-12 pb-10">
+    <div class="editorial-grid items-end">
+      <div class="col-span-4 lg:col-span-8">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="type-meta text-[var(--accent-primary)]">Brankas Semesta · Lemari Arsip Investigasi</span>
+          <span class="stamp-badge">Terkelompok · {seriesLore.length} Berkas</span>
+        </div>
+        <h1 class="type-display mt-4 text-[var(--text-primary)]">
+          Semesta <em>{seriesName}</em>
+        </h1>
+        <p class="mt-4 max-w-[60ch] font-serif text-lg leading-relaxed text-[var(--text-secondary)]">
+          Indeks terkurasi mengenai arsitektur keilmuan <strong>27 Pathways of Science</strong>,
+          catatan penyegelan artefak dual-use, dan daftar tokoh kunci yang terlibat di balik kabut Veritas-Selatan.
+        </p>
+      </div>
+
+      <div class="col-span-4 lg:col-span-4 lg:text-right">
+        <a
+          href="/semesta"
+          class="font-mono text-xs uppercase tracking-[0.08em] text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--accent-primary)]"
+        >
+          Daftar Semua Semesta →
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <LoreVault
+    seriesName={seriesName}
+    seriesSlug={seriesSlug}
+    pathways={pathways}
+    artifacts={artifacts}
+    characters={characters}
+  />
+</BaseLayout>

@@ -1,0 +1,49 @@
+---
+const currentYear = new Date().getFullYear();
+---
+
+<footer class="mt-24 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+  <div class="editorial-container py-14">
+    <div class="editorial-grid items-start">
+      <div class="col-span-4 lg:col-span-5">
+        <p class="type-meta text-[var(--accent-primary)]">Kolofon &amp; Indeks Arsip</p>
+        <p class="mt-3 font-display text-2xl leading-snug text-[var(--text-primary)]">
+          Ruang Baca &amp; Arsip Interaktif — Diva Yoga Vernanda
+        </p>
+        <p class="mt-3 max-w-[44ch] text-sm leading-relaxed text-[var(--text-secondary)]">
+          Seluruh naskah, sistem klasifikasi 27 Pathways of Science, dan berkas artefak dual-use disusun
+          sebagai edisi literer permanen dari semesta pentalogi <em>Cincin Nol</em> serta proyek katalog mendatang.
+        </p>
+      </div>
+
+      <div class="col-span-2 lg:col-span-3">
+        <p class="type-meta text-[var(--text-secondary)]">Navigasi</p>
+        <ul class="mt-4 space-y-2.5 text-sm">
+          <li><a href="/" class="text-[var(--text-primary)] hover:text-[var(--accent-primary)]">Meja Kurasi &amp; Katalog</a></li>
+          <li><a href="/buku/cincin-nol-kalkulasi-di-balik-kabut" class="text-[var(--text-primary)] hover:text-[var(--accent-primary)]">Dossier Buku I</a></li>
+          <li><a href="/semesta/cincin-nol" class="text-[var(--text-primary)] hover:text-[var(--accent-primary)]">Brankas Semesta</a></li>
+          <li><a href="/adaptasi" class="text-[var(--text-primary)] hover:text-[var(--accent-primary)]">Hub Adaptasi Visual</a></li>
+          <li><a href="/penulis" class="text-[var(--text-primary)] hover:text-[var(--accent-primary)]">Profil Penulis &amp; Kabar Rilis</a></li>
+        </ul>
+      </div>
+
+      <div class="col-span-2 lg:col-span-4">
+        <p class="type-meta text-[var(--text-secondary)]">Spesifikasi Cetakan</p>
+        <dl class="mt-4 space-y-2 border-t border-[var(--border-hairline)] pt-3 text-xs font-mono uppercase tracking-[0.06em]">
+          <div class="flex justify-between gap-4">
+            <dt class="text-[var(--text-secondary)]">Format Standar</dt>
+            <dd class="text-[var(--text-primary)]">Hardcover B5 (176 × 250 mm)</dd>
+          </div>
+          <div class="flex justify-between gap-4">
+            <dt class="text-[var(--text-secondary)]">Edisi Pembuka</dt>
+            <dd class="text-[var(--text-primary)]">Buku I · 467 Hlm · 31.2 mm</dd>
+          </div>
+          <div class="flex justify-between gap-4">
+            <dt class="text-[var(--text-secondary)]">Hak Cipta</dt>
+            <dd class="text-[var(--text-primary)]">© {currentYear} Diva Yoga Vernanda</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </div>
+</footer>

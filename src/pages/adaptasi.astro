@@ -1,0 +1,88 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import VideoFacade from '../components/VideoFacade.astro';
+---
+
+<BaseLayout
+  title="Hub Adaptasi Visual — Animasi 2D & 3D Sequence Showcase | Diva Yoga Vernanda"
+  description="Cuplikan adaptasi serial animasi 2D dan 3D Sequence Showcase dari pentalogi Cincin Nol menggunakan pola video facade berkecepatan tinggi."
+  currentPath="/adaptasi"
+>
+  <section class="editorial-container pt-12 pb-16">
+    <div class="editorial-grid items-end">
+      <div class="col-span-4 lg:col-span-8">
+        <span class="type-meta text-[var(--accent-primary)]">Hub Adaptasi Visual · Media Lintas Format</span>
+        <h1 class="type-display mt-4">
+          <em>Cincin Nol</em> dalam Gerak &amp; Cahaya
+        </h1>
+        <p class="mt-5 max-w-[60ch] font-serif text-lg leading-relaxed text-[var(--text-secondary)]">
+          Seluruh pratinjau animasi dimuat menggunakan pola <strong>video facade</strong>: gambar
+          kunci ringan di halaman utama yang hanya memuat pemutar interaktif ketika pengunjung
+          menekan tombol putar secara sadar.
+        </p>
+      </div>
+      <div class="col-span-4 lg:col-span-4 lg:text-right">
+        <a href="/penulis#kontak" class="btn-editorial btn-editorial-secondary">
+          Korespondensi Hak Adaptasi →
+        </a>
+      </div>
+    </div>
+
+    <div class="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-2">
+      <VideoFacade
+        code="REEL-2D-01"
+        title="Veritas-Selatan Noir Reel — Cuplikan Serial Animasi 2D"
+        formatLabel="Animasi 2D · Storyboard & Pencahayaan"
+        duration="01:24"
+        aspectRatio="16 / 9"
+        variant="2d-noir"
+        description="Sekuens pembuka Dermaga Tujuh pukul 23:57 dengan palet tinta arang, kabut garam kehijauan, dan penekanan pada arloji saku yang membeku."
+      />
+
+      <VideoFacade
+        code="SEQ-3D-02"
+        title="Mekanika ARK-0-001 & Kronometer Kabut Garam — 3D Sequence Showcase"
+        formatLabel="3D Hard-Surface & Resonansi"
+        duration="00:58"
+        aspectRatio="16 / 9"
+        variant="3d-sequence"
+        description="Bedah mekanis tiga cincin kuningan konsentris dan simulasi medan interferensi fasa yang memotong cahaya lentera."
+      />
+    </div>
+
+    <!-- Tabel Spesifikasi Alkitab Visual (Visual Bible) -->
+    <section aria-labelledby="bible-heading" class="mt-20 border-t border-[var(--border-hairline)] pt-12">
+      <div class="editorial-grid">
+        <div class="col-span-4 lg:col-span-4">
+          <p class="type-meta text-[var(--accent-primary)]">Alkitab Visual Produksi</p>
+          <h2 id="bible-heading" class="type-section-title mt-2">
+            Standar Teknis Adaptasi
+          </h2>
+        </div>
+
+        <div class="col-span-4 lg:col-span-8">
+          <dl class="divide-y divide-[var(--border-hairline)] border-y border-[var(--border-hairline)]">
+            <div class="grid grid-cols-1 gap-2 py-4 sm:grid-cols-3">
+              <dt class="type-meta-sm text-[var(--text-secondary)]">Rasio Layar Target</dt>
+              <dd class="font-serif text-base text-[var(--text-primary)] sm:col-span-2">
+                1.85:1 &amp; 2.39:1 Anamorphic untuk adegan investigasi pelabuhan.
+              </dd>
+            </div>
+            <div class="grid grid-cols-1 gap-2 py-4 sm:grid-cols-3">
+              <dt class="type-meta-sm text-[var(--text-secondary)]">Skema Warna Kunci</dt>
+              <dd class="font-serif text-base text-[var(--text-primary)] sm:col-span-2">
+                Biru Pelabuhan (#2C3A47), Kuningan Kabut (#B08448), dan Merah Stempel (#8C2D2D).
+              </dd>
+            </div>
+            <div class="grid grid-cols-1 gap-2 py-4 sm:grid-cols-3">
+              <dt class="type-meta-sm text-[var(--text-secondary)]">Desain Suara</dt>
+              <dd class="font-serif text-base text-[var(--text-primary)] sm:col-span-2">
+                Foley mekanis arloji, resonansi rendah 43.2 Hz, dan detak lonceng menara air.
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
+  </section>
+</BaseLayout>

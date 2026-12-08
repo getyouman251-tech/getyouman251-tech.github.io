@@ -1,0 +1,253 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { hasPublicAsset } from '../utils/archival';
+
+type Exhibit = CollectionEntry<'books'>['data']['exhibits'][number];
+
+interface Props {
+  exhibits: Exhibit[];
+  bookTitle: string;
+}
+
+const { exhibits, bookTitle } = Astro.props;
+---
+
+{
+  exhibits.length > 0 && (
+    <scene-exhibits class="block">
+      <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+        {exhibits.map((exhibit, idx) => {
+          const hasImg = hasPublicAsset(exhibit.image);
+          return (
+            <figure class="hairline-box group flex flex-col justify-between p-4 sm:p-5">
+              <div>
+                <div class="mb-3 flex items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-2.5">
+                  <span class="type-meta-sm text-[var(--accent-primary)]">{exhibit.code}</span>
+                  <button
+                    type="button"
+                    data-exhibit-open={String(idx)}
+                    class="font-mono text-[0.6875rem] tracking-[0.08em] uppercase text-[var(--text-secondary)] underline decoration-[var(--border-strong)] underline-offset-4 hover:text-[var(--accent-primary)]"
+                  >
+                    Perbesar Lampiran ↗
+                  </button>
+                </div>
+
+                <div
+                  class="relative w-full overflow-hidden border border-[var(--border-hairline)] bg-[#14171C]"
+                  style={`aspect-ratio: ${exhibit.aspectRatio};`}
+                  data-plate-container={String(idx)}
+                >
+                  {hasImg && exhibit.image ? (
+                    <img
+                      src={exhibit.image}
+                      alt={`${exhibit.code} — ${exhibit.title} (${bookTitle})`}
+                      loading="lazy"
+                      decoding="async"
+                      class="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <svg
+                      viewBox="0 0 640 400"
+                      class="h-full w-full"
+                      role="img"
+                      aria-label={`${exhibit.code}: ${exhibit.title}`}
+                    >
+                      <rect width="640" height="400" fill="#14171C" />
+                      <rect
+                        x="18"
+                        y="18"
+                        width="604"
+                        height="364"
+                        fill="none"
+                        stroke="#C59B5F"
+                        stroke-opacity="0.28"
+                        stroke-width="1"
+                      />
+                      {exhibit.plateType === 'harbor' && (
+                        <g fill="none" stroke="#EAE6DF" stroke-opacity="0.72" stroke-width="1.2">
+                          <line x1="40" y1="295" x2="600" y2="295" stroke="#C59B5F" stroke-opacity="0.55" />
+                          <path d="M40 322 Q160 310 280 322 T520 322 T600 320" stroke-opacity="0.35" />
+                          <rect x="440" y="92" width="38" height="203" stroke="#C59B5F" />
+                          <polygon points="434,92 459,56 484,92" stroke="#C59B5F" />
+                          <circle cx="459" cy="128" r="14" stroke="#B84242" />
+                          <line x1="90" y1="295" x2="90" y2="255" />
+                          <line x1="175" y1="295" x2="175" y2="255" />
+                          <line x1="260" y1="295" x2="260" y2="255" />
+                          <line x1="78" y1="268" x2="280" y2="268" stroke-dasharray="4 4" />
+                          <circle cx="175" cy="240" r="24" stroke="#C59B5F" stroke-opacity="0.5" stroke-dasharray="3 3" />
+                        </g>
+                      )}
+                      {exhibit.plateType === 'archive' && (
+                        <g fill="none" stroke="#EAE6DF" stroke-opacity="0.72" stroke-width="1.1">
+                          <rect x="85" y="72" width="120" height="256" />
+                          <rect x="260" y="72" width="120" height="256" stroke="#C59B5F" />
+                          <rect x="435" y="72" width="120" height="256" />
+                          <line x1="85" y1="136" x2="205" y2="136" />
+                          <line x1="85" y1="200" x2="205" y2="200" />
+                          <line x1="260" y1="136" x2="380" y2="136" stroke="#C59B5F" />
+                          <line x1="260" y1="200" x2="380" y2="200" stroke="#C59B5F" />
+                          <rect x="292" y="152" width="56" height="34" stroke="#B84242" />
+                          <line x1="435" y1="136" x2="555" y2="136" />
+                          <line x1="435" y1="200" x2="555" y2="200" />
+                        </g>
+                      )}
+                      {exhibit.plateType === 'schematic' && (
+                        <g fill="none" stroke="#C59B5F" stroke-width="1.2">
+                          <circle cx="230" cy="200" r="108" stroke-opacity="0.75" />
+                          <circle cx="230" cy="200" r="76" stroke="#EAE6DF" stroke-opacity="0.4" stroke-dasharray="4 5" />
+                          <circle cx="230" cy="200" r="42" />
+                          <line x1="230" y1="74" x2="230" y2="326" stroke="#EAE6DF" stroke-opacity="0.3" />
+                          <line x1="104" y1="200" x2="356" y2="200" stroke="#EAE6DF" stroke-opacity="0.3" />
+                          <line x1="230" y1="200" x2="294" y2="146" stroke="#B84242" stroke-width="1.8" />
+                          <rect x="392" y="108" width="176" height="184" stroke="#EAE6DF" stroke-opacity="0.35" />
+                          <line x1="412" y1="144" x2="546" y2="144" stroke-opacity="0.6" />
+                          <line x1="412" y1="176" x2="518" y2="176" stroke="#EAE6DF" stroke-opacity="0.4" />
+                          <line x1="412" y1="208" x2="534" y2="208" stroke="#EAE6DF" stroke-opacity="0.4" />
+                          <line x1="412" y1="240" x2="496" y2="240" stroke="#B84242" />
+                        </g>
+                      )}
+                      {exhibit.plateType === 'bridge' && (
+                        <g fill="none" stroke="#EAE6DF" stroke-opacity="0.72" stroke-width="1.2">
+                          <path d="M40 245 Q320 140 600 245" stroke="#C59B5F" stroke-width="1.5" />
+                          <line x1="40" y1="255" x2="600" y2="255" />
+                          <line x1="160" y1="196" x2="160" y2="336" />
+                          <line x1="320" y1="192" x2="320" y2="336" stroke="#C59B5F" />
+                          <line x1="480" y1="196" x2="480" y2="336" />
+                          <circle cx="320" cy="192" r="28" stroke="#B84242" stroke-dasharray="3 3" />
+                        </g>
+                      )}
+                      <text
+                        x="36"
+                        y="358"
+                        fill="#9CA3AF"
+                        font-family="monospace"
+                        font-size="11"
+                        letter-spacing="2"
+                      >
+                        {exhibit.code} · ARSIP PLAT CETAK VERITAS-SELATAN
+                      </text>
+                    </svg>
+                  )}
+                </div>
+              </div>
+
+              <figcaption class="mt-4">
+                <h4 class="font-display text-xl font-medium text-[var(--text-primary)]">
+                  {exhibit.title}
+                </h4>
+                <p class="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">
+                  {exhibit.caption}
+                </p>
+              </figcaption>
+            </figure>
+          );
+        })}
+      </div>
+
+      <!-- Native <dialog> Lightbox (Modern Web Guidance compliant) -->
+      <dialog
+        data-exhibit-dialog
+        closedby="any"
+        aria-labelledby="exhibit-dialog-title"
+        class="m-auto w-[min(62rem,94vw)] max-w-none border border-[var(--border-strong)] bg-[var(--bg-canvas)] p-0 text-[var(--text-primary)] shadow-2xl"
+      >
+        <div class="p-5 sm:p-7">
+          <div class="flex items-start justify-between gap-4 border-b border-[var(--border-hairline)] pb-4">
+            <div>
+              <p data-dialog-code class="type-meta-sm text-[var(--accent-primary)]"></p>
+              <h1 id="exhibit-dialog-title" data-dialog-title class="mt-1 font-display text-2xl sm:text-3xl"></h1>
+            </div>
+            <button
+              type="button"
+              data-dialog-close
+              autofocus
+              class="border border-[var(--border-hairline)] px-3 py-1.5 font-mono text-xs uppercase tracking-[0.08em] hover:border-[var(--accent-primary)]"
+            >
+              Tutup (Esc) ×
+            </button>
+          </div>
+
+          <div data-dialog-stage class="mt-5 overflow-hidden border border-[var(--border-hairline)] bg-[#14171C]"></div>
+
+          <p data-dialog-caption class="mt-4 font-serif text-base leading-relaxed text-[var(--text-secondary)]"></p>
+        </div>
+      </dialog>
+    </scene-exhibits>
+  )
+}
+
+<script>
+  class SceneExhibits extends HTMLElement {
+    private dialog: HTMLDialogElement | null = null;
+    private closeBtn: HTMLButtonElement | null = null;
+    private codeEl: HTMLElement | null = null;
+    private titleEl: HTMLElement | null = null;
+    private stageEl: HTMLElement | null = null;
+    private captionEl: HTMLElement | null = null;
+    private openBtns: HTMLButtonElement[] = [];
+
+    connectedCallback() {
+      this.dialog = this.querySelector('[data-exhibit-dialog]');
+      this.closeBtn = this.querySelector('[data-dialog-close]');
+      this.codeEl = this.querySelector('[data-dialog-code]');
+      this.titleEl = this.querySelector('[data-dialog-title]');
+      this.stageEl = this.querySelector('[data-dialog-stage]');
+      this.captionEl = this.querySelector('[data-dialog-caption]');
+      this.openBtns = Array.from(this.querySelectorAll<HTMLButtonElement>('[data-exhibit-open]'));
+
+      this.openBtns.forEach((btn) => btn.addEventListener('click', this.onOpen));
+      this.closeBtn?.addEventListener('click', this.onClose);
+
+      if (this.dialog && !('closedBy' in HTMLDialogElement.prototype)) {
+        this.dialog.addEventListener('click', this.onBackdropClick);
+      }
+    }
+
+    disconnectedCallback() {
+      this.openBtns.forEach((btn) => btn.removeEventListener('click', this.onOpen));
+      this.closeBtn?.removeEventListener('click', this.onClose);
+      this.dialog?.removeEventListener('click', this.onBackdropClick);
+    }
+
+    private onOpen = (event: Event) => {
+      const btn = event.currentTarget as HTMLButtonElement;
+      const idx = btn.dataset.exhibitOpen;
+      const figure = btn.closest('figure');
+      if (!figure || !this.dialog || idx === undefined) return;
+
+      const plate = figure.querySelector(`[data-plate-container="${idx}"]`);
+      const title = figure.querySelector('h4')?.textContent ?? '';
+      const caption = figure.querySelector('figcaption p')?.textContent ?? '';
+      const code = figure.querySelector('.type-meta-sm')?.textContent ?? '';
+
+      if (this.codeEl) this.codeEl.textContent = code;
+      if (this.titleEl) this.titleEl.textContent = title;
+      if (this.captionEl) this.captionEl.textContent = caption;
+      if (this.stageEl && plate) {
+        this.stageEl.innerHTML = plate.innerHTML;
+        this.stageEl.style.aspectRatio = plate.getAttribute('style')?.replace('aspect-ratio:', '').replace(';', '').trim() || '16 / 10';
+      }
+
+      this.dialog.showModal();
+    };
+
+    private onClose = () => {
+      this.dialog?.close();
+    };
+
+    private onBackdropClick = (event: MouseEvent) => {
+      if (!this.dialog) return;
+      const rect = this.dialog.getBoundingClientRect();
+      const outside =
+        event.clientX < rect.left ||
+        event.clientX > rect.right ||
+        event.clientY < rect.top ||
+        event.clientY > rect.bottom;
+      if (outside) this.dialog.close();
+    };
+  }
+
+  if (!customElements.get('scene-exhibits')) {
+    customElements.define('scene-exhibits', SceneExhibits);
+  }
+</script>

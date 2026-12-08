@@ -1,0 +1,373 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  sample: CollectionEntry<'samples'>;
+  buyUrl?: string;
+  pdfDriveUrl?: string;
+  seriesSlug: string;
+}
+
+const { sample, buyUrl = '#edisi-pdf', pdfDriveUrl, seriesSlug } = Astro.props;
+---
+
+<sample-reader class="block" data-surface="paper">
+  <!-- Reading Progress Hairline 2px di tepi paling atas layar -->
+  <div
+    aria-hidden="true"
+    class="pointer-events-none fixed inset-x-0 top-0 z-50 h-[2px] bg-transparent"
+  >
+    <div
+      data-progress-bar
+      class="h-full w-full origin-left scale-x-0 bg-[var(--accent-primary)] transition-transform duration-100 ease-out"
+    ></div>
+  </div>
+
+  <!-- Wadah Ruang Baca -->
+  <div
+    data-reader-shell
+    class="reader-shell border border-[var(--border-hairline)] transition-colors duration-250"
+  >
+    <!-- Bilah Kontrol Pembaca Editorial -->
+    <div class="sticky top-16 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--reader-border)] bg-[var(--reader-surface)] px-4 py-3 sm:px-6">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <span class="type-meta-sm text-[var(--accent-primary)]">
+          {sample.data.chapterLabel} · Ruang Baca Cuplikan
+        </span>
+        <span class="type-meta-sm opacity-75">
+          {sample.data.wordCount.toLocaleString('id-ID')} Kata · ±{sample.data.estimatedReadMinutes} Menit Baca
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Pengatur Ukuran Huruf (A- / A+) -->
+        <div
+          class="inline-flex items-center border border-[var(--reader-border)]"
+          role="group"
+          aria-label="Pengatur ukuran huruf bacaan"
+        >
+          <button
+            type="button"
+            data-font-dec
+            class="px-2.5 py-1 font-mono text-xs hover:text-[var(--accent-primary)]"
+            aria-label="Perkecil ukuran huruf"
+          >
+            A-
+          </button>
+          <span
+            data-font-display
+            class="border-x border-[var(--reader-border)] px-2 py-1 font-mono text-[0.6875rem] opacity-80"
+          >
+            18px
+          </span>
+          <button
+            type="button"
+            data-font-inc
+            class="px-2.5 py-1 font-mono text-xs hover:text-[var(--accent-primary)]"
+            aria-label="Perbesar ukuran huruf"
+          >
+            A+
+          </button>
+        </div>
+
+        <!-- Pengalih Permukaan Baca -->
+        <div
+          class="inline-flex items-center border border-[var(--reader-border)]"
+          role="group"
+          aria-label="Pilih permukaan baca"
+        >
+          <button
+            type="button"
+            data-surface-btn="paper"
+            aria-pressed="true"
+            class="surface-btn px-2.5 py-1 font-mono text-[0.6875rem] uppercase tracking-[0.06em]"
+          >
+            Kertas Arsip
+          </button>
+          <button
+            type="button"
+            data-surface-btn="sepia"
+            aria-pressed="false"
+            class="surface-btn border-x border-[var(--reader-border)] px-2.5 py-1 font-mono text-[0.6875rem] uppercase tracking-[0.06em]"
+          >
+            Sepia
+          </button>
+          <button
+            type="button"
+            data-surface-btn="night"
+            aria-pressed="false"
+            class="surface-btn px-2.5 py-1 font-mono text-[0.6875rem] uppercase tracking-[0.06em]"
+          >
+            Tinta Malam
+          </button>
+        </div>
+
+        <button
+          type="button"
+          data-fullscreen-btn
+          aria-pressed="false"
+          class="border border-[var(--reader-border)] px-2.5 py-1 font-mono text-[0.6875rem] uppercase tracking-[0.06em] hover:border-[var(--accent-primary)]"
+        >
+          Layar Penuh
+        </button>
+      </div>
+    </div>
+
+    <!-- Halaman Prosa Editorial (max-width 64ch) -->
+    <article data-reader-article class="px-5 py-10 sm:px-10 sm:py-14 lg:py-16">
+      <header class="mx-auto max-w-[64ch] border-b border-[var(--reader-border)] pb-8">
+        <p class="type-meta-sm opacity-75">{sample.data.locationStamp}</p>
+        <p class="mt-2 font-mono text-xs tracking-[0.08em] uppercase text-[var(--accent-primary)]">
+          {sample.data.arcLabel}
+        </p>
+        <h3 class="mt-3 font-display text-3xl leading-tight font-medium sm:text-4xl">
+          {sample.data.chapterLabel}: {sample.data.chapterTitle}
+        </h3>
+        <blockquote class="mt-5 border-l-2 border-[var(--accent-primary)] pl-4 font-display text-lg italic opacity-85">
+          “{sample.data.epigraph}”
+          {sample.data.epigraphSource && (
+            <footer class="mt-1 font-mono text-[0.6875rem] not-italic tracking-[0.06em] uppercase opacity-75">
+              — {sample.data.epigraphSource}
+            </footer>
+          )}
+        </blockquote>
+      </header>
+
+      <div class="reader-prose mt-10">
+        <slot />
+      </div>
+
+      <!-- Akhir Cuplikan Bergaya Halaman Buku -->
+      <footer class="mx-auto mt-14 max-w-[64ch] border-t border-[var(--reader-border)] pt-8">
+        <div class="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p class="type-meta text-[var(--accent-primary)]">Akhir Cuplikan {sample.data.chapterLabel}</p>
+            <p class="mt-2 font-display text-2xl leading-snug">
+              Lanjutkan penyelidikan di edisi lengkap <em>{sample.data.bookTitle}</em>.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-3">
+            <a href={buyUrl} class="btn-editorial btn-editorial-primary">
+              Lanjut ke Bab 2–25 (PDF)
+            </a>
+            {pdfDriveUrl && (
+              <a
+                href={pdfDriveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-editorial btn-editorial-secondary"
+              >
+                Buka Google Drive ↗
+              </a>
+            )}
+            <a href={`/semesta/${seriesSlug}`} class="btn-editorial btn-editorial-secondary">
+              Brankas Semesta
+            </a>
+          </div>
+        </div>
+      </footer>
+    </article>
+  </div>
+</sample-reader>
+
+<style>
+  sample-reader {
+    --reader-bg: #F3EFE6;
+    --reader-surface: #EAE4D7;
+    --reader-text: #1A1918;
+    --reader-border: rgba(26, 25, 24, 0.14);
+  }
+
+  sample-reader[data-surface='paper'] {
+    --reader-bg: #F3EFE6;
+    --reader-surface: #EAE4D7;
+    --reader-text: #1A1918;
+    --reader-border: rgba(26, 25, 24, 0.14);
+  }
+
+  sample-reader[data-surface='sepia'] {
+    --reader-bg: #EADCC9;
+    --reader-surface: #E1CEB7;
+    --reader-text: #231D16;
+    --reader-border: rgba(35, 29, 22, 0.16);
+  }
+
+  sample-reader[data-surface='night'] {
+    --reader-bg: #14171C;
+    --reader-surface: #1B1F26;
+    --reader-text: #E5E0D8;
+    --reader-border: rgba(229, 224, 216, 0.14);
+  }
+
+  .reader-shell {
+    background-color: var(--reader-bg);
+    color: var(--reader-text);
+  }
+
+  sample-reader[data-fullscreen='true'] .reader-shell {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    overflow-y: auto;
+    border: 0;
+  }
+
+  sample-reader[data-fullscreen='true'] .sticky {
+    top: 0;
+  }
+
+  .surface-btn {
+    cursor: pointer;
+    opacity: 0.72;
+    transition: background-color 180ms ease, opacity 180ms ease, color 180ms ease;
+  }
+
+  .surface-btn[aria-pressed='true'] {
+    background-color: var(--reader-text);
+    color: var(--reader-bg);
+    opacity: 1;
+  }
+</style>
+
+<script>
+  const SURFACE_KEY = 'dyv-reader-surface';
+  const SIZE_KEY = 'dyv-reader-fontsize';
+  const FONT_STEPS = [1, 1.125, 1.25, 1.375];
+
+  class SampleReader extends HTMLElement {
+    private fontIndex = 1;
+    private progressBar: HTMLElement | null = null;
+    private articleEl: HTMLElement | null = null;
+    private fontDisplay: HTMLElement | null = null;
+    private surfaceBtns: HTMLButtonElement[] = [];
+    private fullscreenBtn: HTMLButtonElement | null = null;
+    private decBtn: HTMLButtonElement | null = null;
+    private incBtn: HTMLButtonElement | null = null;
+    private shellEl: HTMLElement | null = null;
+
+    connectedCallback() {
+      this.progressBar = this.querySelector('[data-progress-bar]');
+      this.articleEl = this.querySelector('[data-reader-article]');
+      this.fontDisplay = this.querySelector('[data-font-display]');
+      this.surfaceBtns = Array.from(this.querySelectorAll<HTMLButtonElement>('[data-surface-btn]'));
+      this.fullscreenBtn = this.querySelector('[data-fullscreen-btn]');
+      this.decBtn = this.querySelector('[data-font-dec]');
+      this.incBtn = this.querySelector('[data-font-inc]');
+      this.shellEl = this.querySelector('[data-reader-shell]');
+
+      try {
+        const savedSurface = localStorage.getItem(SURFACE_KEY);
+        if (savedSurface === 'paper' || savedSurface === 'sepia' || savedSurface === 'night') {
+          this.setSurface(savedSurface);
+        }
+        const savedIdx = Number(localStorage.getItem(SIZE_KEY));
+        if (!Number.isNaN(savedIdx) && savedIdx >= 0 && savedIdx < FONT_STEPS.length) {
+          this.fontIndex = savedIdx;
+        }
+      } catch {}
+
+      this.applyFontSize();
+
+      this.decBtn?.addEventListener('click', this.onDecrease);
+      this.incBtn?.addEventListener('click', this.onIncrease);
+      this.fullscreenBtn?.addEventListener('click', this.onToggleFullscreen);
+      this.surfaceBtns.forEach((btn) => btn.addEventListener('click', this.onSurfaceClick));
+
+      window.addEventListener('scroll', this.updateProgress, { passive: true });
+      this.shellEl?.addEventListener('scroll', this.updateProgress, { passive: true });
+      document.addEventListener('keydown', this.onKeyDown);
+      this.updateProgress();
+    }
+
+    disconnectedCallback() {
+      this.decBtn?.removeEventListener('click', this.onDecrease);
+      this.incBtn?.removeEventListener('click', this.onIncrease);
+      this.fullscreenBtn?.removeEventListener('click', this.onToggleFullscreen);
+      this.surfaceBtns.forEach((btn) => btn.removeEventListener('click', this.onSurfaceClick));
+
+      window.removeEventListener('scroll', this.updateProgress);
+      this.shellEl?.removeEventListener('scroll', this.updateProgress);
+      document.removeEventListener('keydown', this.onKeyDown);
+    }
+
+    private onDecrease = () => {
+      if (this.fontIndex > 0) {
+        this.fontIndex -= 1;
+        this.applyFontSize();
+      }
+    };
+
+    private onIncrease = () => {
+      if (this.fontIndex < FONT_STEPS.length - 1) {
+        this.fontIndex += 1;
+        this.applyFontSize();
+      }
+    };
+
+    private applyFontSize() {
+      const remValue = FONT_STEPS[this.fontIndex];
+      this.style.setProperty('--reader-font-size', `${remValue}rem`);
+      if (this.fontDisplay) {
+        this.fontDisplay.textContent = `${Math.round(remValue * 16)}px`;
+      }
+      try {
+        localStorage.setItem(SIZE_KEY, String(this.fontIndex));
+      } catch {}
+    }
+
+    private onSurfaceClick = (event: Event) => {
+      const btn = event.currentTarget as HTMLButtonElement;
+      const surface = btn.dataset.surfaceBtn;
+      if (surface === 'paper' || surface === 'sepia' || surface === 'night') {
+        this.setSurface(surface);
+        try {
+          localStorage.setItem(SURFACE_KEY, surface);
+        } catch {}
+      }
+    };
+
+    private setSurface(surface: 'paper' | 'sepia' | 'night') {
+      this.dataset.surface = surface;
+      this.surfaceBtns.forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.surfaceBtn === surface));
+      });
+    }
+
+    private onToggleFullscreen = () => {
+      const next = this.dataset.fullscreen !== 'true';
+      this.dataset.fullscreen = String(next);
+      if (this.fullscreenBtn) {
+        this.fullscreenBtn.setAttribute('aria-pressed', String(next));
+        this.fullscreenBtn.textContent = next ? 'Keluar Layar Penuh' : 'Layar Penuh';
+      }
+      this.updateProgress();
+    };
+
+    private onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && this.dataset.fullscreen === 'true') {
+        this.onToggleFullscreen();
+      }
+    };
+
+    private updateProgress = () => {
+      if (!this.progressBar || !this.articleEl) return;
+
+      let ratio = 0;
+      if (this.dataset.fullscreen === 'true' && this.shellEl) {
+        const scrollable = this.shellEl.scrollHeight - this.shellEl.clientHeight;
+        ratio = scrollable > 0 ? this.shellEl.scrollTop / scrollable : 0;
+      } else {
+        const rect = this.articleEl.getBoundingClientRect();
+        const total = Math.max(1, rect.height - window.innerHeight * 0.55);
+        const passed = Math.max(0, -rect.top + window.innerHeight * 0.25);
+        ratio = Math.min(1, passed / total);
+      }
+
+      this.progressBar.style.transform = `scaleX(${Math.max(0, Math.min(1, ratio)).toFixed(3)})`;
+    };
+  }
+
+  if (!customElements.get('sample-reader')) {
+    customElements.define('sample-reader', SampleReader);
+  }
+</script>

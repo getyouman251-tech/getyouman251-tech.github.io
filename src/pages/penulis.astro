@@ -1,0 +1,200 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const allBooks = (await getCollection('books')).sort((a, b) => {
+  if (a.data.seriesSlug === b.data.seriesSlug) {
+    return a.data.bookNumber - b.data.bookNumber;
+  }
+  return a.data.series.localeCompare(b.data.series);
+});
+---
+
+<BaseLayout
+  title="Profil Penulis & Kabar Rilis — Diva Yoga Vernanda"
+  description="Biografi Diva Yoga Vernanda, catatan proses kreatif pentalogi Cincin Nol, daftar rilis lengkap, kontak penerbitan, dan formulir kabar rilis."
+  currentPath="/penulis"
+>
+  <section class="editorial-container pt-12 pb-16">
+    <div class="editorial-grid items-start gap-y-12">
+      <!-- Kolom Kiri: Identitas & Kontak -->
+      <div class="col-span-4 lg:col-span-4">
+        <span class="type-meta text-[var(--accent-primary)]">Profil Penulis · Kolofon Resmi</span>
+        <h1 class="type-display mt-3">Diva Yoga Vernanda</h1>
+        <p class="mt-3 font-display text-xl italic text-[var(--text-secondary)]">
+          Penulis Fiksi Ilmiah Noir, Arsitek Sistem 27 Pathways, &amp; Perancang Semesta Cincin Nol.
+        </p>
+
+        <div id="kontak" class="mt-8 border-t border-[var(--border-hairline)] pt-6">
+          <p class="type-meta-sm text-[var(--text-secondary)]">Penerbitan, Media &amp; Kolaborasi</p>
+          <dl class="mt-4 space-y-3 text-sm">
+            <div>
+              <dt class="type-meta-sm text-[var(--text-secondary)]">Surel Redaksi &amp; Hak Terbit</dt>
+              <dd class="mt-0.5 font-mono text-xs text-[var(--text-primary)]">
+                arsip@divayogavernanda.com
+              </dd>
+            </div>
+            <div>
+              <dt class="type-meta-sm text-[var(--text-secondary)]">Kanal Pembaca</dt>
+              <dd class="mt-0.5 font-mono text-xs text-[var(--text-secondary)]">
+                @divayogavernanda · TikTok / Reels / YouTube Shorts
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+
+      <!-- Kolom Kanan: Biografi & Catatan Proses -->
+      <div class="col-span-4 lg:col-span-8">
+        <div class="max-w-[64ch] space-y-5 font-serif text-lg leading-[1.75] text-[var(--text-primary)]">
+          <p>
+            <strong>Diva Yoga Vernanda</strong> menulis fiksi spekulatif yang bertumpu pada disiplin
+            logika, suasana kota pelabuhan bergaya noir, dan sistem keilmuan yang menuntut ongkos
+            fisis nyata. Alih-alih menempatkan keajaiban sebagai jalan pintas naratif, setiap
+            konflik dalam karyanya berakar pada pembukuan, kalibrasi instrumen, dan pertanyaan etis
+            tentang siapa yang berhak menyensor sejarah.
+          </p>
+          <p class="text-[var(--text-secondary)]">
+            Proyek perdananya, pentalogi <em>Cincin Nol</em>, dibangun melalui arsip silang
+            antara lima buku, dua puluh tujuh jalur keilmuan dalam tujuh cluster, dan katalog
+            artefak dual-use yang terus diperbarui secara terbuka di ruang arsip ini.
+          </p>
+        </div>
+
+        <!-- Daftar Lengkap Rilis & Rencana Katalog -->
+        <div class="mt-12 border-t border-[var(--border-hairline)] pt-10">
+          <p class="type-meta text-[var(--accent-primary)]">Bibliografi Lengkap</p>
+          <h2 class="type-section-title mt-2">Indeks Karya</h2>
+
+          <div class="mt-6 overflow-x-auto border-y border-[var(--border-hairline)]">
+            <table class="w-full border-collapse text-left text-sm">
+              <thead>
+                <tr class="border-b border-[var(--border-hairline)] font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-[var(--text-secondary)]">
+                  <th class="py-3 pr-4">Kode</th>
+                  <th class="py-3 pr-4">Judul</th>
+                  <th class="py-3 pr-4">Seri</th>
+                  <th class="py-3 pr-4">Target</th>
+                  <th class="py-3 text-right">Dossier</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--border-hairline)]">
+                {allBooks.map((book) => (
+                  <tr>
+                    <td class="py-3.5 pr-4 font-mono text-xs text-[var(--accent-primary)]">
+                      {book.data.catalogCode}
+                    </td>
+                    <td class="py-3.5 pr-4 font-display text-xl text-[var(--text-primary)]">
+                      {book.data.title}
+                    </td>
+                    <td class="py-3.5 pr-4 text-xs text-[var(--text-secondary)]">
+                      {book.data.series} ({book.data.romanNumeral})
+                    </td>
+                    <td class="py-3.5 pr-4 font-mono text-xs text-[var(--text-secondary)]">
+                      {book.data.publishedYear}
+                    </td>
+                    <td class="py-3.5 text-right">
+                      <a
+                        href={`/buku/${book.data.slug}`}
+                        class="font-mono text-xs uppercase tracking-[0.08em] text-[var(--accent-primary)] underline underline-offset-4"
+                      >
+                        Buka →
+                      </a>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Blok Berlangganan Kabar Rilis: 1 Kolom Email + 1 Tombol (Tanpa Pop-up) -->
+        <section
+          id="kabar-rilis"
+          aria-labelledby="newsletter-heading"
+          class="mt-14 border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-8"
+        >
+          <p class="type-meta text-[var(--accent-primary)]">Kabar Rilis &amp; Catatan Meja Kerja</p>
+          <h2 id="newsletter-heading" class="mt-2 font-display text-3xl text-[var(--text-primary)]">
+            Terima Pembaruan Rilis Buku Berikutnya
+          </h2>
+          <p class="mt-2 max-w-[54ch] font-serif text-base text-[var(--text-secondary)]">
+            Dikirim hanya saat terbit buku baru, pembukaan pre-order edisi hardcover, atau perilisan
+            cuplikan bab pertama <em>Buku II: Simfoni Besi &amp; Katalis</em>. Tanpa spam.
+          </p>
+
+          <release-alert-form class="mt-6 block max-w-md">
+            <form data-release-form class="space-y-3" novalidate>
+              <div>
+                <label for="release-email" class="type-meta-sm block text-[var(--text-secondary)]">
+                  Alamat Surel Pembaca
+                </label>
+                <input
+                  id="release-email"
+                  name="email"
+                  type="email"
+                  required
+                  autocomplete="email"
+                  placeholder="nama@domain.com"
+                  class="mt-2 w-full border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-4 py-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/65"
+                />
+              </div>
+
+              <button type="submit" class="btn-editorial btn-editorial-primary w-full sm:w-auto">
+                Daftarkan Surel Kabar Rilis
+              </button>
+
+              <p
+                data-release-feedback
+                role="status"
+                aria-live="polite"
+                class="min-h-5 font-mono text-xs tracking-[0.04em] text-[var(--accent-primary)]"
+              ></p>
+            </form>
+          </release-alert-form>
+        </section>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  class ReleaseAlertForm extends HTMLElement {
+    private form: HTMLFormElement | null = null;
+    private input: HTMLInputElement | null = null;
+    private feedback: HTMLElement | null = null;
+
+    connectedCallback() {
+      this.form = this.querySelector('[data-release-form]');
+      this.input = this.querySelector('input[type="email"]');
+      this.feedback = this.querySelector('[data-release-feedback]');
+      this.form?.addEventListener('submit', this.onSubmit);
+    }
+
+    disconnectedCallback() {
+      this.form?.removeEventListener('submit', this.onSubmit);
+    }
+
+    private onSubmit = (event: SubmitEvent) => {
+      event.preventDefault();
+      if (!this.input || !this.feedback) return;
+
+      const email = this.input.value.trim();
+      if (!email || !this.input.checkValidity()) {
+        this.feedback.textContent = 'Mohon masukkan alamat surel yang valid.';
+        this.input.focus();
+        return;
+      }
+
+      try {
+        localStorage.setItem('dyv-release-email', email);
+      } catch {}
+
+      this.feedback.textContent = `Tercatat untuk kabar rilis: ${email}. Anda akan menerima pemberitahuan resmi saat edisi berikutnya dibuka.`;
+      this.form?.reset();
+    };
+  }
+
+  if (!customElements.get('release-alert-form')) {
+    customElements.define('release-alert-form', ReleaseAlertForm);
+  }
+</script>

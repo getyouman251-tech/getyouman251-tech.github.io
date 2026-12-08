@@ -1,0 +1,260 @@
+---
+interface Props {
+  code: string;
+  title: string;
+  formatLabel: string;
+  duration: string;
+  aspectRatio?: string;
+  description: string;
+  embedUrl?: string;
+  variant: '2d-noir' | '3d-sequence';
+}
+
+const {
+  code,
+  title,
+  formatLabel,
+  duration,
+  aspectRatio = '16 / 9',
+  description,
+  embedUrl,
+  variant,
+} = Astro.props;
+---
+
+<video-facade
+  class="hairline-box block p-4 sm:p-5"
+  data-embed-url={embedUrl ?? ''}
+  data-title={title}
+  data-variant={variant}
+>
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-2.5">
+    <span class="type-meta-sm text-[var(--accent-primary)]">{code} · {formatLabel}</span>
+    <span class="type-meta-sm text-[var(--text-secondary)]">Durasi {duration}</span>
+  </div>
+
+  <div
+    data-facade-stage
+    class="relative w-full overflow-hidden border border-[var(--border-hairline)] bg-[#121417]"
+    style={`aspect-ratio: ${aspectRatio};`}
+  >
+    <!-- Poster SVG Widescreen Ringan (Zero Video/Iframe Payload Saat Page Load) -->
+    <div data-facade-poster class="relative h-full w-full">
+      <svg
+        viewBox="0 0 960 540"
+        class="h-full w-full"
+        role="img"
+        aria-label={`Pratinjau ${title}`}
+      >
+        <rect width="960" height="540" fill="#121417" />
+        <rect x="24" y="24" width="912" height="492" fill="none" stroke="#C59B5F" stroke-opacity="0.24" />
+        {variant === '2d-noir' ? (
+          <g fill="none" stroke="#EAE6DF" stroke-opacity="0.55" stroke-width="1.2">
+            <line x1="60" y1="365" x2="900" y2="365" stroke="#C59B5F" stroke-opacity="0.5" />
+            <rect x="640" y="130" width="44" height="235" stroke="#C59B5F" />
+            <polygon points="632,130 662,88 692,130" stroke="#C59B5F" />
+            <circle cx="662" cy="170" r="16" stroke="#B84242" />
+            <path d="M120 365 L120 270 L210 270 L210 365" stroke-opacity="0.35" />
+            <path d="M260 365 L260 220 L345 220 L345 365" stroke-opacity="0.35" />
+            <path d="M60 410 Q280 392 480 410 T900 410" stroke-opacity="0.3" />
+          </g>
+        ) : (
+          <g fill="none" stroke="#C59B5F" stroke-width="1.3">
+            <circle cx="480" cy="270" r="148" stroke-opacity="0.7" />
+            <circle cx="480" cy="270" r="108" stroke="#EAE6DF" stroke-opacity="0.35" stroke-dasharray="5 6" />
+            <circle cx="480" cy="270" r="64" />
+            <ellipse cx="480" cy="270" rx="164" ry="48" stroke="#EAE6DF" stroke-opacity="0.28" />
+            <circle cx="480" cy="270" r="6" fill="#B84242" />
+            <line x1="160" y1="270" x2="800" y2="270" stroke="#EAE6DF" stroke-opacity="0.18" />
+            <line x1="480" y1="70" x2="480" y2="470" stroke="#EAE6DF" stroke-opacity="0.18" />
+          </g>
+        )}
+        <text x="48" y="64" fill="#9CA3AF" font-family="monospace" font-size="13" letter-spacing="3">
+          {code} · RASIO {aspectRatio} · PRATINJAU ADAPTASI
+        </text>
+        <text x="48" y="486" fill="#C59B5F" font-family="monospace" font-size="13" letter-spacing="2">
+          TC 00:00:00:00 · KLIK UNTUK MEMUAT PEMUTAR
+        </text>
+      </svg>
+
+      <button
+        type="button"
+        data-facade-play
+        class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#121417]/40 text-[#EAE6DF] transition-colors duration-200 hover:bg-[#121417]/20"
+        aria-label={`Putar cuplikan ${title}`}
+      >
+        <span class="border border-[#C59B5F] bg-[#121417]/90 px-5 py-2.5 font-mono text-xs tracking-[0.12em] uppercase text-[#EAE6DF]">
+          [ Putar Cuplikan · {duration} ]
+        </span>
+      </button>
+    </div>
+
+    <!-- Pemutar Animatic Lokal Ringan (Fallback bila belum ada embed eksternal) -->
+    <div
+      data-facade-player
+      hidden
+      class="relative flex h-full w-full flex-col justify-between bg-[#0E1013] p-5 text-[#EAE6DF]"
+    >
+      <div class="flex items-center justify-between border-b border-white/15 pb-3">
+        <span class="font-mono text-[11px] tracking-[0.1em] uppercase text-[#C59B5F]">
+          {code} · PEMUTAR PRATINJAU RINGAN
+        </span>
+        <span data-timecode class="font-mono text-xs tracking-wider text-[#EAE6DF]">
+          00:00 / {duration}
+        </span>
+      </div>
+
+      <div class="my-auto flex flex-col items-center justify-center text-center">
+        <svg
+          data-animatic-svg
+          viewBox="0 0 400 180"
+          class="h-36 w-full max-w-md text-[#C59B5F]"
+          fill="none"
+          aria-hidden="true"
+        >
+          <circle cx="200" cy="90" r="62" stroke="currentColor" stroke-width="1.2" />
+          <circle
+            data-rotating-ring
+            cx="200"
+            cy="90"
+            r="44"
+            stroke="#EAE6DF"
+            stroke-opacity="0.45"
+            stroke-dasharray="8 6"
+            stroke-width="1.1"
+          />
+          <line x1="80" y1="90" x2="320" y2="90" stroke="#EAE6DF" stroke-opacity="0.25" />
+          <circle cx="200" cy="90" r="4" fill="#B84242" />
+        </svg>
+        <p class="mt-2 max-w-[46ch] font-serif text-sm italic text-[#EAE6DF]/80">
+          Storyboard animatic aktif — reel video resolusi penuh terhubung saat tautan embed produksi disematkan.
+        </p>
+      </div>
+
+      <div class="flex items-center justify-between border-t border-white/15 pt-3">
+        <button
+          type="button"
+          data-pause-btn
+          class="border border-[#C59B5F] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.08em] text-[#EAE6DF]"
+        >
+          Jeda Pratinjau
+        </button>
+        <button
+          type="button"
+          data-close-player
+          class="border border-white/25 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.08em] text-[#9CA3AF] hover:text-white"
+        >
+          Tutup Pemutar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="mt-4 font-display text-2xl font-medium text-[var(--text-primary)]">{title}</h3>
+  <p class="mt-2 font-serif text-sm leading-relaxed text-[var(--text-secondary)]">{description}</p>
+</video-facade>
+
+<script>
+  class VideoFacade extends HTMLElement {
+    private posterEl: HTMLElement | null = null;
+    private playerEl: HTMLElement | null = null;
+    private stageEl: HTMLElement | null = null;
+    private playBtn: HTMLButtonElement | null = null;
+    private pauseBtn: HTMLButtonElement | null = null;
+    private closeBtn: HTMLButtonElement | null = null;
+    private timecodeEl: HTMLElement | null = null;
+    private ringEl: SVGGraphicsElement | null = null;
+    private timerId: number | null = null;
+    private seconds = 0;
+    private paused = false;
+
+    connectedCallback() {
+      this.posterEl = this.querySelector('[data-facade-poster]');
+      this.playerEl = this.querySelector('[data-facade-player]');
+      this.stageEl = this.querySelector('[data-facade-stage]');
+      this.playBtn = this.querySelector('[data-facade-play]');
+      this.pauseBtn = this.querySelector('[data-pause-btn]');
+      this.closeBtn = this.querySelector('[data-close-player]');
+      this.timecodeEl = this.querySelector('[data-timecode]');
+      this.ringEl = this.querySelector('[data-rotating-ring]');
+
+      this.playBtn?.addEventListener('click', this.onPlay);
+      this.pauseBtn?.addEventListener('click', this.onTogglePause);
+      this.closeBtn?.addEventListener('click', this.onReset);
+    }
+
+    disconnectedCallback() {
+      this.stopTimer();
+      this.playBtn?.removeEventListener('click', this.onPlay);
+      this.pauseBtn?.removeEventListener('click', this.onTogglePause);
+      this.closeBtn?.removeEventListener('click', this.onReset);
+    }
+
+    private onPlay = () => {
+      const embedUrl = this.dataset.embedUrl ?? '';
+      if (embedUrl && this.stageEl) {
+        const iframe = document.createElement('iframe');
+        iframe.src = embedUrl;
+        iframe.title = this.dataset.title ?? 'Video Adaptasi';
+        iframe.loading = 'lazy';
+        iframe.allowFullscreen = true;
+        iframe.className = 'h-full w-full border-0';
+        this.stageEl.innerHTML = '';
+        this.stageEl.appendChild(iframe);
+        return;
+      }
+
+      if (this.posterEl && this.playerEl) {
+        this.posterEl.hidden = true;
+        this.playerEl.hidden = false;
+        this.paused = false;
+        this.startTimer();
+      }
+    };
+
+    private onTogglePause = () => {
+      this.paused = !this.paused;
+      if (this.pauseBtn) {
+        this.pauseBtn.textContent = this.paused ? 'Lanjutkan Pratinjau' : 'Jeda Pratinjau';
+      }
+    };
+
+    private onReset = () => {
+      this.stopTimer();
+      this.seconds = 0;
+      if (this.posterEl && this.playerEl) {
+        this.playerEl.hidden = true;
+        this.posterEl.hidden = false;
+      }
+    };
+
+    private startTimer() {
+      this.stopTimer();
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      this.timerId = window.setInterval(() => {
+        if (this.paused) return;
+        this.seconds += 1;
+        const mm = String(Math.floor(this.seconds / 60)).padStart(2, '0');
+        const ss = String(this.seconds % 60).padStart(2, '0');
+        if (this.timecodeEl) {
+          this.timecodeEl.textContent = `${mm}:${ss}`;
+        }
+        if (this.ringEl && !reduced) {
+          this.ringEl.style.transformOrigin = '200px 90px';
+          this.ringEl.style.transform = `rotate(${(this.seconds * 12) % 360}deg)`;
+        }
+      }, 1000);
+    }
+
+    private stopTimer() {
+      if (this.timerId !== null) {
+        clearInterval(this.timerId);
+        this.timerId = null;
+      }
+    }
+  }
+
+  if (!customElements.get('video-facade')) {
+    customElements.define('video-facade', VideoFacade);
+  }
+</script>

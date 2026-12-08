@@ -1,0 +1,85 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  pentalogyBooks: CollectionEntry<'books'>[];
+}
+
+const { pentalogyBooks } = Astro.props;
+
+const statusText: Record<CollectionEntry<'books'>['data']['status'], string> = {
+  available: 'SELESAI · SIAP CETAK',
+  writing: 'PENULISAN AKTIF',
+  planned: 'DIRENCANAKAN',
+};
+---
+
+<section aria-labelledby="tracker-heading" class="mt-24 border-t border-[var(--border-hairline)] pt-16">
+  <div class="editorial-grid items-end">
+    <div class="col-span-4 lg:col-span-7">
+      <p class="type-meta text-[var(--accent-primary)]">Papan Progres Naskah · Living Manuscript Tracker</p>
+      <h2 id="tracker-heading" class="type-section-title mt-2">
+        Catatan Penulisan Pentalogi <em>Cincin Nol</em>
+      </h2>
+    </div>
+    <div class="col-span-4 lg:col-span-5">
+      <p class="text-sm leading-relaxed text-[var(--text-secondary)]">
+        Pembaruan langsung dari meja kerja Diva Yoga Vernanda. Pembaca dapat memantau posisi bab,
+        status penyuntingan, dan jadwal pengerjaan volume berikutnya secara transparan.
+      </p>
+    </div>
+  </div>
+
+  <div class="mt-10 border-y border-[var(--border-hairline)] divide-y divide-[var(--border-hairline)]">
+    {
+      pentalogyBooks.map((book) => (
+        <div class="grid grid-cols-1 items-center gap-4 py-5 md:grid-cols-12">
+          <div class="md:col-span-2">
+            <span class="type-meta text-[var(--text-secondary)]">
+              Buku {book.data.romanNumeral} · {book.data.catalogCode}
+            </span>
+          </div>
+
+          <div class="md:col-span-4">
+            <a
+              href={`/buku/${book.data.slug}`}
+              class="font-display text-2xl font-medium text-[var(--text-primary)] hover:text-[var(--accent-primary)]"
+            >
+              {book.data.shortTitle}
+            </a>
+            <p class="mt-0.5 text-xs text-[var(--text-secondary)]">{book.data.statusNote}</p>
+          </div>
+
+          <div class="md:col-span-4">
+            <div class="flex items-center justify-between font-mono text-[0.6875rem] tracking-[0.06em] uppercase text-[var(--text-secondary)]">
+              <span>{statusText[book.data.status]}</span>
+              <span class="text-[var(--text-primary)]">{book.data.progressPercent}%</span>
+            </div>
+            <div
+              class="mt-2 h-[2px] w-full bg-[var(--border-hairline)]"
+              role="progressbar"
+              aria-valuenow={book.data.progressPercent}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label={`Progres ${book.data.title}`}
+            >
+              <div
+                class="h-full transition-all duration-300"
+                style={`width: ${book.data.progressPercent}%; background-color: ${book.data.themeAccent};`}
+              />
+            </div>
+          </div>
+
+          <div class="flex justify-start md:col-span-2 md:justify-end">
+            <a
+              href={`/buku/${book.data.slug}`}
+              class="font-mono text-[0.6875rem] tracking-[0.08em] uppercase text-[var(--text-primary)] underline decoration-[var(--border-strong)] underline-offset-4 hover:text-[var(--accent-primary)] hover:decoration-[var(--accent-primary)]"
+            >
+              Buka Dossier →
+            </a>
+          </div>
+        </div>
+      ))
+    }
+  </div>
+</section>

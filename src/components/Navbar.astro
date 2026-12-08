@@ -1,0 +1,280 @@
+---
+interface Props {
+  currentPath?: string;
+}
+
+const { currentPath = '/' } = Astro.props;
+
+const navLinks = [
+  { label: 'Katalog', href: '/#katalog', match: '/' },
+  { label: 'Semesta', href: '/semesta/cincin-nol', match: '/semesta' },
+  { label: 'Adaptasi', href: '/adaptasi', match: '/adaptasi' },
+  { label: 'Penulis', href: '/penulis', match: '/penulis' },
+];
+
+const isActive = (match: string) => {
+  if (match === '/') {
+    return currentPath === '/' || currentPath.startsWith('/buku');
+  }
+  return currentPath.startsWith(match);
+};
+---
+
+<header class="sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
+  <div class="editorial-container flex min-h-16 items-center justify-between gap-4">
+    <a
+      href="/"
+      class="group flex items-baseline gap-3 text-[var(--text-primary)] no-underline"
+      aria-label="Beranda Diva Yoga Vernanda"
+    >
+      <span class="font-mono text-xs font-medium tracking-[0.14em] uppercase sm:text-[0.8125rem]">
+        DIVA YOGA VERNANDA
+      </span>
+      <span class="hidden text-[0.6875rem] font-mono tracking-[0.08em] uppercase text-[var(--text-secondary)] lg:inline">
+        / Arsip Sastra
+      </span>
+    </a>
+
+    <nav class="hidden items-center gap-7 md:flex" aria-label="Navigasi Utama">
+      {
+        navLinks.map((link) => {
+          const active = isActive(link.match);
+          return (
+            <a
+              href={link.href}
+              class:list={[
+                'relative py-2 text-sm font-medium transition-colors duration-200',
+                active
+                  ? 'text-[var(--text-primary)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+              ]}
+              aria-current={active ? 'page' : undefined}
+            >
+              {link.label}
+              {active && (
+                <span
+                  aria-hidden="true"
+                  class="absolute inset-x-0 bottom-0 h-[1.5px] bg-[var(--accent-primary)]"
+                />
+              )}
+            </a>
+          );
+        })
+      }
+    </nav>
+
+    <div class="flex items-center gap-2">
+      <archival-theme-toggle class="inline-flex">
+        <button
+          type="button"
+          data-theme-btn
+          class="inline-flex min-h-9 items-center gap-2 border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 font-mono text-[0.6875rem] tracking-[0.08em] uppercase text-[var(--text-primary)] transition-colors duration-200 hover:border-[var(--accent-primary)]"
+          aria-label="Ubah tema tampilan antara Kertas Arsip dan Tinta Malam"
+        >
+          <span
+            aria-hidden="true"
+            data-theme-dot
+            class="inline-block h-2 w-2 border border-[var(--text-primary)] bg-[var(--accent-primary)]"
+          ></span>
+          <span data-theme-label>Kertas / Malam</span>
+        </button>
+      </archival-theme-toggle>
+
+      <button
+        type="button"
+        id="mobile-nav-open"
+        class="inline-flex min-h-9 items-center border border-[var(--border-hairline)] px-3 py-1.5 font-mono text-[0.6875rem] tracking-[0.08em] uppercase text-[var(--text-primary)] md:hidden"
+        aria-label="Buka menu navigasi"
+        aria-controls="mobile-nav-drawer"
+        aria-expanded="false"
+      >
+        Indeks
+      </button>
+    </div>
+  </div>
+</header>
+
+<dialog
+  id="mobile-nav-drawer"
+  aria-label="Menu Navigasi Seluler"
+  closedby="any"
+  class="m-0 ml-auto h-[100svh] max-h-none w-[min(22rem,88vw)] max-w-none border-l border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-0 text-[var(--text-primary)]"
+>
+  <div class="flex h-full flex-col justify-between p-6">
+    <div>
+      <div class="flex items-center justify-between border-b border-[var(--border-hairline)] pb-4">
+        <span class="type-meta text-[var(--text-secondary)]">Indeks Halaman</span>
+        <button
+          type="button"
+          id="mobile-nav-close"
+          autofocus
+          class="border border-[var(--border-hairline)] px-3 py-1.5 font-mono text-[0.6875rem] tracking-[0.08em] uppercase text-[var(--text-primary)]"
+        >
+          Tutup ×
+        </button>
+      </div>
+      <nav aria-label="Navigasi Seluler" class="mt-6 flex flex-col divide-y divide-[var(--border-hairline)]">
+        {
+          navLinks.map((link, index) => (
+            <a
+              href={link.href}
+              data-mobile-link
+              class="flex items-baseline justify-between py-4 text-lg font-medium text-[var(--text-primary)]"
+            >
+              <span class="font-display text-2xl">{link.label}</span>
+              <span class="type-meta-sm text-[var(--text-secondary)]">0{index + 1}</span>
+            </a>
+          ))
+        }
+      </nav>
+    </div>
+    <div class="border-t border-[var(--border-hairline)] pt-4">
+      <p class="type-meta-sm text-[var(--text-secondary)]">
+        Diva Yoga Vernanda · Ruang Baca &amp; Arsip Sastra
+      </p>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  type ThemeChoice = 'light' | 'dark';
+
+  const STORAGE_KEY = 'dyv-color-scheme';
+
+  function getSystemScheme(): ThemeChoice {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+
+  function getStoredScheme(): ThemeChoice | null {
+    try {
+      const value = localStorage.getItem(STORAGE_KEY);
+      return value === 'light' || value === 'dark' ? value : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function getActiveScheme(): ThemeChoice {
+    return getStoredScheme() ?? getSystemScheme();
+  }
+
+  function applyTheme(stored: ThemeChoice | null) {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+    const content = stored ?? 'light dark';
+    if (meta) {
+      meta.content = content;
+    }
+    if (stored) {
+      document.documentElement.dataset.theme = stored;
+    } else {
+      delete document.documentElement.dataset.theme;
+    }
+  }
+
+  class ArchivalThemeToggle extends HTMLElement {
+    private btn: HTMLButtonElement | null = null;
+    private labelEl: HTMLElement | null = null;
+
+    connectedCallback() {
+      this.btn = this.querySelector('[data-theme-btn]');
+      this.labelEl = this.querySelector('[data-theme-label]');
+      this.syncLabel();
+      this.btn?.addEventListener('click', this.onToggle);
+      window.addEventListener('storage', this.onStorage);
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', this.onSystemChange);
+    }
+
+    disconnectedCallback() {
+      this.btn?.removeEventListener('click', this.onToggle);
+      window.removeEventListener('storage', this.onStorage);
+      window.matchMedia('(prefers-color-scheme: dark)').removeEventListener('change', this.onSystemChange);
+    }
+
+    private onToggle = () => {
+      const currentRendered = getActiveScheme();
+      const target: ThemeChoice = currentRendered === 'dark' ? 'light' : 'dark';
+      const system = getSystemScheme();
+      let nextStored: ThemeChoice | null = target;
+
+      try {
+        if (target === system) {
+          localStorage.removeItem(STORAGE_KEY);
+          nextStored = null;
+        } else {
+          localStorage.setItem(STORAGE_KEY, target);
+        }
+      } catch {
+        // Persistensi dinonaktifkan di browser; tetap terapkan tema pada sesi aktif
+      }
+
+      applyTheme(nextStored);
+      this.syncLabel();
+    };
+
+    private onStorage = (event: StorageEvent) => {
+      if (event.key === STORAGE_KEY) {
+        applyTheme(getStoredScheme());
+        this.syncLabel();
+      }
+    };
+
+    private onSystemChange = () => {
+      if (!getStoredScheme()) {
+        applyTheme(null);
+      }
+      this.syncLabel();
+    };
+
+    private syncLabel() {
+      const active = getActiveScheme();
+      if (this.labelEl) {
+        this.labelEl.textContent = active === 'dark' ? 'Mode: Malam' : 'Mode: Kertas';
+      }
+      if (this.btn) {
+        this.btn.setAttribute(
+          'aria-label',
+          active === 'dark'
+            ? 'Aktifkan mode terang Kertas Arsip'
+            : 'Aktifkan mode gelap Tinta Malam'
+        );
+      }
+    }
+  }
+
+  if (!customElements.get('archival-theme-toggle')) {
+    customElements.define('archival-theme-toggle', ArchivalThemeToggle);
+  }
+
+  function setupMobileDrawer() {
+    const dialog = document.getElementById('mobile-nav-drawer') as HTMLDialogElement | null;
+    const openBtn = document.getElementById('mobile-nav-open');
+    const closeBtn = document.getElementById('mobile-nav-close');
+    if (!dialog || !openBtn || !closeBtn) return;
+
+    const closeDrawer = () => {
+      if (dialog.open) dialog.close();
+      openBtn.setAttribute('aria-expanded', 'false');
+    };
+
+    openBtn.addEventListener('click', () => {
+      dialog.showModal();
+      openBtn.setAttribute('aria-expanded', 'true');
+    });
+
+    closeBtn.addEventListener('click', closeDrawer);
+    dialog.addEventListener('close', () => openBtn.setAttribute('aria-expanded', 'false'));
+
+    dialog.querySelectorAll('[data-mobile-link]').forEach((el) => {
+      el.addEventListener('click', closeDrawer);
+    });
+
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) closeDrawer();
+      });
+    }
+  }
+
+  setupMobileDrawer();
+  document.addEventListener('astro:page-load', setupMobileDrawer);
+</script>

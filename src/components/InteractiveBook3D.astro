@@ -1,0 +1,445 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { hasPublicAsset } from '../utils/archival';
+
+interface Props {
+  book: CollectionEntry<'books'>;
+}
+
+const { book } = Astro.props;
+const {
+  title,
+  shortTitle,
+  series,
+  romanNumeral,
+  catalogCode,
+  pageCount,
+  spineWidthMm,
+  themeAccent,
+  secondaryAccent,
+  epigraph,
+  backCoverBlurb,
+  coverFront,
+  coverSpine,
+  coverBack,
+} = book.data;
+
+const hasFrontImg = hasPublicAsset(coverFront);
+const hasSpineImg = hasPublicAsset(coverSpine);
+const hasBackImg = hasPublicAsset(coverBack);
+---
+
+<book-stage-3d class="block" style={`--book-accent: ${themeAccent}; --book-cloth: ${secondaryAccent};`}>
+  <div class="flex flex-col items-center">
+    <div
+      data-book-viewport
+      class="relative flex w-full items-center justify-center py-6 sm:py-8"
+      style="perspective: 1600px;"
+    >
+      <div
+        data-book-prism
+        data-angle="front"
+        class="book-prism relative"
+        style={`--spine-ratio: ${(spineWidthMm / 176).toFixed(4)};`}
+      >
+        <!-- Sampul Depan (Front Hardcover Board) -->
+        <div class:list={['book-face book-face-front overflow-hidden border border-black/45', hasFrontImg ? 'p-0' : 'p-5 sm:p-6']}>
+          {
+            hasFrontImg ? (
+              <>
+                <img
+                  src={coverFront}
+                  alt={`Sampul depan ${title}`}
+                  loading="eager"
+                  decoding="async"
+                  class="h-full w-full object-cover"
+                />
+                <div
+                  aria-hidden="true"
+                  class="pointer-events-none absolute inset-y-0 left-0 w-3.5 bg-gradient-to-r from-black/40 via-white/12 to-transparent"
+                />
+                <div
+                  aria-hidden="true"
+                  class="pointer-events-none absolute inset-0 shadow-[inset_0_0_24px_rgba(0,0,0,0.22)]"
+                />
+              </>
+            ) : (
+              <div class="relative flex h-full w-full flex-col justify-between border border-[var(--book-accent)]/50 p-4 sm:p-5">
+                <div
+                  aria-hidden="true"
+                  class="pointer-events-none absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-black/40 via-white/10 to-transparent"
+                />
+
+                <div class="flex items-center justify-between border-b border-[#EAE6DF]/15 pb-2.5">
+                  <span class="font-mono text-[10px] tracking-[0.14em] uppercase text-[var(--book-accent)]">
+                    {series} · {romanNumeral}
+                  </span>
+                  <span class="font-mono text-[9px] tracking-[0.1em] uppercase text-[#EAE6DF]/65">
+                    {catalogCode}
+                  </span>
+                </div>
+
+                <div class="my-auto flex flex-col items-center justify-center py-3 text-center">
+                  <svg aria-hidden="true" viewBox="0 0 140 140" class="h-28 w-28 text-[var(--book-accent)] sm:h-32 sm:w-32" fill="none">
+                    <circle cx="70" cy="70" r="54" stroke="currentColor" stroke-width="1.1" />
+                    <circle cx="70" cy="70" r="40" stroke="#EAE6DF" stroke-opacity="0.38" stroke-width="0.9" stroke-dasharray="3 5" />
+                    <circle cx="70" cy="70" r="18" stroke="currentColor" stroke-width="1.3" />
+                    <line x1="70" y1="8" x2="70" y2="28" stroke="currentColor" stroke-width="1" />
+                    <line x1="70" y1="112" x2="70" y2="132" stroke="currentColor" stroke-width="1" />
+                    <line x1="8" y1="70" x2="28" y2="70" stroke="currentColor" stroke-width="1" />
+                    <line x1="112" y1="70" x2="132" y2="70" stroke="currentColor" stroke-width="1" />
+                    <circle cx="70" cy="70" r="3" fill="#B84242" />
+                  </svg>
+                  <p class="mt-3 font-mono text-[9px] tracking-[0.18em] uppercase text-[#EAE6DF]/60">
+                    Edisi Hardcover B5
+                  </p>
+                </div>
+
+                <div class="border-t border-[#EAE6DF]/15 pt-3 text-left">
+                  <p class="font-display text-2xl leading-[1.06] font-medium text-[#F3EFE6] sm:text-[1.75rem]">
+                    {shortTitle}
+                  </p>
+                  <p class="mt-1.5 font-display text-sm italic text-[#EAE6DF]/75">
+                    {series} · Buku {romanNumeral}
+                  </p>
+                  <p class="mt-3 font-mono text-[9.5px] tracking-[0.16em] uppercase text-[var(--book-accent)]">
+                    Diva Yoga Vernanda
+                  </p>
+                </div>
+              </div>
+            )
+          }
+        </div>
+
+        <!-- Punggung Buku (Proporsi Asli 31.2mm) -->
+        <div class="book-face book-face-spine overflow-hidden border border-black/45">
+          {
+            hasSpineImg ? (
+              <>
+                <img
+                  src={coverSpine}
+                  alt={`Punggung buku ${title}`}
+                  loading="eager"
+                  decoding="async"
+                  class="h-full w-full object-cover"
+                />
+                <div
+                  aria-hidden="true"
+                  class="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/28 via-white/5 to-black/28"
+                />
+              </>
+            ) : (
+              <div class="flex h-full w-full flex-col items-center justify-between px-1 py-4 text-[#EAE6DF]">
+                <div class="flex flex-col items-center gap-1">
+                  <span class="font-mono text-[9px] tracking-[0.12em] text-[var(--book-accent)]">
+                    {romanNumeral}
+                  </span>
+                  <span class="h-px w-4 bg-[var(--book-accent)]/60"></span>
+                </div>
+
+                <span
+                  class="font-display text-xs tracking-[0.08em] text-[#F3EFE6] sm:text-sm"
+                  style="writing-mode: vertical-rl; transform: rotate(180deg);"
+                >
+                  CINCIN NOL · {shortTitle.toUpperCase()}
+                </span>
+
+                <div class="flex flex-col items-center gap-1 text-center">
+                  <span class="font-mono text-[7.5px] tracking-[0.1em] uppercase text-[#EAE6DF]/70">
+                    DYV
+                  </span>
+                  <span class="font-mono text-[7px] text-[var(--book-accent)]">
+                    {spineWidthMm}mm
+                  </span>
+                </div>
+              </div>
+            )
+          }
+        </div>
+
+        <!-- Sampul Belakang (Back Hardcover Board) -->
+        <div class:list={['book-face book-face-back overflow-hidden border border-black/45', hasBackImg ? 'p-0' : 'p-5 sm:p-6']}>
+          {
+            hasBackImg ? (
+              <>
+                <img
+                  src={coverBack}
+                  alt={`Sampul belakang ${title}`}
+                  loading="lazy"
+                  decoding="async"
+                  class="h-full w-full object-cover"
+                />
+                <div
+                  aria-hidden="true"
+                  class="pointer-events-none absolute inset-y-0 right-0 w-3.5 bg-gradient-to-l from-black/40 via-white/10 to-transparent"
+                />
+              </>
+            ) : (
+              <div class="flex h-full w-full flex-col justify-between border border-[var(--book-accent)]/40 p-4 sm:p-5 text-[#EAE6DF]">
+                <div class="flex items-center justify-between border-b border-[#EAE6DF]/15 pb-2">
+                  <span class="font-mono text-[9px] tracking-[0.14em] uppercase text-[var(--book-accent)]">
+                    Sinopsis Sampul Belakang
+                  </span>
+                  <span class="font-mono text-[9px] text-[#EAE6DF]/60">
+                    {pageCount} HLM
+                  </span>
+                </div>
+
+                <div class="my-auto space-y-3">
+                  <p class="font-display text-sm italic leading-snug text-[var(--book-accent)]">
+                    “{epigraph}”
+                  </p>
+                  <p class="font-serif text-[11px] leading-[1.6] text-[#EAE6DF]/85 sm:text-xs">
+                    {backCoverBlurb}
+                  </p>
+                </div>
+
+                <div class="flex items-end justify-between border-t border-[#EAE6DF]/15 pt-2.5">
+                  <div>
+                    <p class="font-mono text-[8.5px] tracking-[0.12em] uppercase text-[#EAE6DF]/75">
+                      Diva Yoga Vernanda
+                    </p>
+                    <p class="font-mono text-[7.5px] tracking-[0.08em] uppercase text-[#EAE6DF]/50">
+                      Hardcover B5 · {spineWidthMm} mm
+                    </p>
+                  </div>
+                  <div aria-hidden="true" class="border border-[#EAE6DF]/30 px-2 py-1 font-mono text-[8px] tracking-widest">
+                    {catalogCode}
+                  </div>
+                </div>
+              </div>
+            )
+          }
+        </div>
+
+        <!-- Tepian Kertas (Page Edges: Kanan, Atas, Bawah) -->
+        <div aria-hidden="true" class="book-face book-face-pages-right"></div>
+        <div aria-hidden="true" class="book-face book-face-pages-top"></div>
+        <div aria-hidden="true" class="book-face book-face-pages-bottom"></div>
+      </div>
+    </div>
+
+    <!-- Kontrol Inspeksi Sudut Buku (PRD 5.1) -->
+    <div
+      class="mt-2 inline-flex flex-wrap items-center justify-center border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1"
+      role="group"
+      aria-label="Kontrol putar inspeksi fisik buku"
+    >
+      <button
+        type="button"
+        data-angle-btn="front"
+        aria-pressed="true"
+        class="angle-btn px-3 py-1.5 font-mono text-[0.6875rem] tracking-[0.08em] uppercase transition-colors duration-200"
+      >
+        Sampul Depan
+      </button>
+      <button
+        type="button"
+        data-angle-btn="spine"
+        aria-pressed="false"
+        class="angle-btn border-x border-[var(--border-hairline)] px-3 py-1.5 font-mono text-[0.6875rem] tracking-[0.08em] uppercase transition-colors duration-200"
+      >
+        Punggung {spineWidthMm}mm
+      </button>
+      <button
+        type="button"
+        data-angle-btn="back"
+        aria-pressed="false"
+        class="angle-btn px-3 py-1.5 font-mono text-[0.6875rem] tracking-[0.08em] uppercase transition-colors duration-200"
+      >
+        Sampul Belakang
+      </button>
+    </div>
+  </div>
+</book-stage-3d>
+
+<style>
+  .book-prism {
+    --book-w: clamp(220px, 24vw, 286px);
+    --book-h: calc(var(--book-w) * (250 / 176));
+    --book-d: calc(var(--book-w) * var(--spine-ratio, 0.1773));
+
+    width: var(--book-w);
+    height: var(--book-h);
+    transform-style: preserve-3d;
+    transform: rotateX(4deg) rotateY(-22deg);
+    transition: transform 440ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+
+  .book-prism[data-angle='front'] {
+    transform: rotateX(4deg) rotateY(-22deg);
+  }
+
+  .book-prism[data-angle='spine'] {
+    transform: rotateX(2deg) rotateY(76deg);
+  }
+
+  .book-prism[data-angle='back'] {
+    transform: rotateX(4deg) rotateY(162deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .book-prism {
+      transition: transform 180ms ease;
+    }
+  }
+
+  .book-face {
+    position: absolute;
+    backface-visibility: hidden;
+  }
+
+  .book-face-front {
+    width: var(--book-w);
+    height: var(--book-h);
+    background-color: var(--book-cloth);
+    transform: translateZ(calc(var(--book-d) / 2));
+    box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.25);
+  }
+
+  .book-face-back {
+    width: var(--book-w);
+    height: var(--book-h);
+    background-color: var(--book-cloth);
+    transform: rotateY(180deg) translateZ(calc(var(--book-d) / 2));
+    box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.25);
+  }
+
+  .book-face-spine {
+    width: var(--book-d);
+    height: var(--book-h);
+    left: calc((var(--book-w) - var(--book-d)) / 2);
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--book-cloth) 75%, #000) 0%,
+      var(--book-cloth) 50%,
+      color-mix(in srgb, var(--book-cloth) 70%, #000) 100%
+    );
+    transform: rotateY(-90deg) translateZ(calc(var(--book-w) / 2));
+  }
+
+  /* Tekstur tepian halaman kertas kapas */
+  .book-face-pages-right {
+    width: calc(var(--book-d) - 4px);
+    height: calc(var(--book-h) - 6px);
+    top: 3px;
+    left: calc((var(--book-w) - (var(--book-d) - 4px)) / 2);
+    background: repeating-linear-gradient(
+      90deg,
+      #ebe5d8 0px,
+      #ebe5d8 1.5px,
+      #d6cebe 2px,
+      #e6dfd1 3px
+    );
+    box-shadow: inset 0 0 12px rgba(26, 25, 24, 0.22);
+    transform: rotateY(90deg) translateZ(calc(var(--book-w) / 2 - 4px));
+  }
+
+  .book-face-pages-top {
+    width: calc(var(--book-w) - 4px);
+    height: calc(var(--book-d) - 4px);
+    top: calc((var(--book-h) - (var(--book-d) - 4px)) / 2);
+    left: 2px;
+    background: repeating-linear-gradient(
+      0deg,
+      #ebe5d8 0px,
+      #ebe5d8 1.5px,
+      #d6cebe 2px,
+      #e6dfd1 3px
+    );
+    transform: rotateX(90deg) translateZ(calc(var(--book-h) / 2 - 3px));
+  }
+
+  .book-face-pages-bottom {
+    width: calc(var(--book-w) - 4px);
+    height: calc(var(--book-d) - 4px);
+    top: calc((var(--book-h) - (var(--book-d) - 4px)) / 2);
+    left: 2px;
+    background: repeating-linear-gradient(
+      0deg,
+      #e5decb 0px,
+      #e5decb 1.5px,
+      #cfc5b2 2px,
+      #dfd8c7 3px
+    );
+    transform: rotateX(-90deg) translateZ(calc(var(--book-h) / 2 - 3px));
+  }
+
+  .angle-btn {
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+
+  .angle-btn[aria-pressed='true'] {
+    background-color: var(--text-primary);
+    color: var(--bg-canvas);
+  }
+</style>
+
+<script>
+  class BookStage3D extends HTMLElement {
+    private prism: HTMLElement | null = null;
+    private buttons: HTMLButtonElement[] = [];
+    private currentAngle: 'front' | 'spine' | 'back' = 'front';
+    private reducedMotion = false;
+
+    connectedCallback() {
+      this.prism = this.querySelector('[data-book-prism]');
+      this.buttons = Array.from(this.querySelectorAll<HTMLButtonElement>('[data-angle-btn]'));
+      this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      this.buttons.forEach((btn) => btn.addEventListener('click', this.onAngleClick));
+      if (!this.reducedMotion) {
+        this.prism?.addEventListener('pointermove', this.onPointerMove);
+        this.prism?.addEventListener('pointerleave', this.onPointerLeave);
+      }
+    }
+
+    disconnectedCallback() {
+      this.buttons.forEach((btn) => btn.removeEventListener('click', this.onAngleClick));
+      this.prism?.removeEventListener('pointermove', this.onPointerMove);
+      this.prism?.removeEventListener('pointerleave', this.onPointerLeave);
+    }
+
+    private onAngleClick = (event: Event) => {
+      const btn = event.currentTarget as HTMLButtonElement;
+      const angle = btn.dataset.angleBtn as 'front' | 'spine' | 'back' | undefined;
+      if (!angle || !this.prism) return;
+
+      this.currentAngle = angle;
+      this.prism.dataset.angle = angle;
+      this.prism.style.transform = '';
+
+      this.buttons.forEach((b) => {
+        b.setAttribute('aria-pressed', String(b === btn));
+      });
+    };
+
+    private onPointerMove = (event: PointerEvent) => {
+      if (!this.prism || event.pointerType !== 'mouse') return;
+      const rect = this.prism.getBoundingClientRect();
+      const nx = (event.clientX - rect.left) / rect.width - 0.5;
+      const ny = (event.clientY - rect.top) / rect.height - 0.5;
+
+      const baseY =
+        this.currentAngle === 'front' ? -22 : this.currentAngle === 'spine' ? 76 : 162;
+      const baseX = this.currentAngle === 'spine' ? 2 : 4;
+
+      this.prism.style.transform = `rotateX(${(baseX - ny * 7).toFixed(2)}deg) rotateY(${(
+        baseY +
+        nx * 10
+      ).toFixed(2)}deg)`;
+    };
+
+    private onPointerLeave = () => {
+      if (this.prism) {
+        this.prism.style.transform = '';
+      }
+    };
+  }
+
+  if (!customElements.get('book-stage-3d')) {
+    customElements.define('book-stage-3d', BookStage3D);
+  }
+</script>

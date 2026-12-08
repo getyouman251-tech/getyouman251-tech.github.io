@@ -1,0 +1,211 @@
+---
+import { hasPublicAsset } from '../utils/archival';
+
+interface Props {
+  title: string;
+  shortTitle: string;
+  series: string;
+  romanNumeral: string;
+  catalogCode: string;
+  spineWidthMm: number;
+  themeAccent: string;
+  secondaryAccent: string;
+  coverFront?: string;
+  coverSpine?: string;
+  motif:
+    | 'ring-astrolabe'
+    | 'catalyst-valve'
+    | 'fractured-pendulum'
+    | 'seven-pillars'
+    | 'singularity-horizon'
+    | 'meridiana-grid';
+  size?: 'sm' | 'md' | 'lg';
+  showSpineStrip?: boolean;
+}
+
+const {
+  title,
+  shortTitle,
+  series,
+  romanNumeral,
+  catalogCode,
+  spineWidthMm,
+  themeAccent,
+  secondaryAccent,
+  coverFront,
+  coverSpine,
+  motif,
+  size = 'md',
+  showSpineStrip = true,
+} = Astro.props;
+
+const hasRealCover = hasPublicAsset(coverFront);
+const hasRealSpine = hasPublicAsset(coverSpine);
+const spineRatioPercent = Math.min(18, Math.max(10, (spineWidthMm / 176) * 100));
+---
+
+<div
+  class="relative flex items-stretch select-none"
+  style={`--cover-accent: ${themeAccent}; --cover-secondary: ${secondaryAccent};`}
+>
+  {
+    showSpineStrip && (
+      <div
+        aria-hidden="true"
+        class="relative flex shrink-0 flex-col items-center justify-between overflow-hidden border border-r-0 border-black/40 text-[#EAE6DF]"
+        style={`width: ${spineRatioPercent}%; min-width: ${size === 'lg' ? '36px' : '22px'}; background: linear-gradient(90deg, color-mix(in srgb, var(--cover-secondary) 82%, #000) 0%, var(--cover-secondary) 48%, color-mix(in srgb, var(--cover-secondary) 75%, #000) 100%);`}
+      >
+        {hasRealSpine && coverSpine ? (
+          <>
+            <img
+              src={coverSpine}
+              alt=""
+              loading={size === 'lg' ? 'eager' : 'lazy'}
+              decoding="async"
+              class="h-full w-full object-cover"
+            />
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/25 via-transparent to-black/30" />
+          </>
+        ) : (
+          <div class="flex h-full w-full flex-col items-center justify-between py-2.5">
+            <span class="font-mono text-[8px] tracking-[0.14em] text-[var(--cover-accent)]">
+              {romanNumeral}
+            </span>
+            <span
+              class="font-display text-[10px] tracking-[0.06em] text-[#EAE6DF]/85"
+              style="writing-mode: vertical-rl; transform: rotate(180deg);"
+            >
+              {shortTitle}
+            </span>
+            <span class="font-mono text-[7px] tracking-wider text-[#EAE6DF]/55">
+              {spineWidthMm}mm
+            </span>
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  <div
+    class:list={[
+      'relative aspect-[176/250] w-full overflow-hidden border border-black/40 shadow-[4px_6px_18px_rgba(0,0,0,0.24)]',
+      hasRealCover ? 'p-0' : size === 'sm' ? 'p-3.5' : size === 'lg' ? 'p-6 sm:p-7' : 'p-4 sm:p-5',
+    ]}
+    style={`background-color: var(--cover-secondary); color: #EAE6DF;`}
+  >
+    {
+      hasRealCover && coverFront ? (
+        <>
+          <img
+            src={coverFront}
+            alt={`Sampul ${title}`}
+            loading={size === 'lg' ? 'eager' : 'lazy'}
+            decoding="async"
+            class="h-full w-full object-cover"
+          />
+          <div
+            aria-hidden="true"
+            class="pointer-events-none absolute inset-y-0 left-0 w-2.5 bg-gradient-to-r from-black/35 via-white/10 to-transparent"
+          />
+        </>
+      ) : (
+        <div class="relative flex h-full w-full flex-col justify-between border border-[var(--cover-accent)]/45 p-3 sm:p-4">
+          <div
+            aria-hidden="true"
+            class="pointer-events-none absolute inset-y-0 left-0 w-2.5 bg-gradient-to-r from-black/35 via-white/10 to-transparent"
+          />
+
+          <div class="flex items-start justify-between gap-2 border-b border-[#EAE6DF]/15 pb-2">
+            <span class="font-mono text-[9px] tracking-[0.12em] uppercase text-[var(--cover-accent)]">
+              {series} · {romanNumeral}
+            </span>
+            <span class="font-mono text-[8px] tracking-[0.1em] uppercase text-[#EAE6DF]/60">
+              {catalogCode}
+            </span>
+          </div>
+
+          <div class="my-auto flex items-center justify-center py-2">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 120 120"
+              class:list={[
+                'text-[var(--cover-accent)]',
+                size === 'sm' ? 'h-16 w-16' : size === 'lg' ? 'h-32 w-32' : 'h-24 w-24',
+              ]}
+              fill="none"
+            >
+              {motif === 'ring-astrolabe' && (
+                <>
+                  <circle cx="60" cy="60" r="44" stroke="currentColor" stroke-width="1" />
+                  <circle cx="60" cy="60" r="31" stroke="#EAE6DF" stroke-opacity="0.38" stroke-width="0.8" stroke-dasharray="3 4" />
+                  <circle cx="60" cy="60" r="14" stroke="currentColor" stroke-width="1.2" />
+                  <line x1="60" y1="8" x2="60" y2="112" stroke="#EAE6DF" stroke-opacity="0.25" stroke-width="0.7" />
+                  <line x1="8" y1="60" x2="112" y2="60" stroke="#EAE6DF" stroke-opacity="0.25" stroke-width="0.7" />
+                  <circle cx="60" cy="60" r="2.5" fill="#B84242" />
+                </>
+              )}
+              {motif === 'catalyst-valve' && (
+                <>
+                  <rect x="22" y="22" width="76" height="76" stroke="currentColor" stroke-width="1" />
+                  <circle cx="60" cy="60" r="28" stroke="currentColor" stroke-width="1.2" />
+                  <line x1="22" y1="60" x2="98" y2="60" stroke="#EAE6DF" stroke-opacity="0.4" stroke-width="0.9" />
+                  <line x1="60" y1="22" x2="60" y2="98" stroke="#EAE6DF" stroke-opacity="0.4" stroke-width="0.9" />
+                  <polygon points="60,36 80,72 40,72" stroke="currentColor" stroke-width="1" />
+                </>
+              )}
+              {motif === 'fractured-pendulum' && (
+                <>
+                  <line x1="60" y1="12" x2="60" y2="74" stroke="currentColor" stroke-width="1.1" />
+                  <circle cx="60" cy="82" r="18" stroke="currentColor" stroke-width="1.1" />
+                  <line x1="26" y1="48" x2="94" y2="72" stroke="#B84242" stroke-width="1" />
+                  <path d="M24 98 Q60 72 96 98" stroke="#EAE6DF" stroke-opacity="0.35" stroke-width="0.8" />
+                </>
+              )}
+              {motif === 'seven-pillars' && (
+                <>
+                  <line x1="24" y1="98" x2="96" y2="98" stroke="currentColor" stroke-width="1" />
+                  <rect x="24" y="34" width="6" height="64" stroke="currentColor" stroke-width="0.9" />
+                  <rect x="35" y="28" width="6" height="70" stroke="#EAE6DF" stroke-opacity="0.45" stroke-width="0.8" />
+                  <rect x="46" y="22" width="6" height="76" stroke="currentColor" stroke-width="0.9" />
+                  <rect x="57" y="18" width="6" height="80" stroke="currentColor" stroke-width="1.1" />
+                  <rect x="68" y="22" width="6" height="76" stroke="currentColor" stroke-width="0.9" />
+                  <rect x="79" y="28" width="6" height="70" stroke="#EAE6DF" stroke-opacity="0.45" stroke-width="0.8" />
+                  <rect x="90" y="34" width="6" height="64" stroke="currentColor" stroke-width="0.9" />
+                </>
+              )}
+              {motif === 'singularity-horizon' && (
+                <>
+                  <circle cx="60" cy="60" r="42" stroke="currentColor" stroke-width="1" />
+                  <ellipse cx="60" cy="60" rx="46" ry="14" stroke="#EAE6DF" stroke-opacity="0.5" stroke-width="0.9" />
+                  <circle cx="60" cy="60" r="9" fill="#0B0C0E" stroke="currentColor" stroke-width="1.2" />
+                </>
+              )}
+              {motif === 'meridiana-grid' && (
+                <>
+                  <circle cx="60" cy="60" r="40" stroke="currentColor" stroke-width="1" />
+                  <ellipse cx="60" cy="60" rx="18" ry="40" stroke="#EAE6DF" stroke-opacity="0.35" stroke-width="0.8" />
+                  <line x1="20" y1="45" x2="100" y2="45" stroke="#EAE6DF" stroke-opacity="0.3" stroke-width="0.8" />
+                  <line x1="20" y1="75" x2="100" y2="75" stroke="#EAE6DF" stroke-opacity="0.3" stroke-width="0.8" />
+                </>
+              )}
+            </svg>
+          </div>
+
+          <div class="space-y-1.5 border-t border-[#EAE6DF]/15 pt-2.5">
+            <h3
+              class:list={[
+                'font-display leading-[1.08] font-medium tracking-[-0.01em] text-[#F3EFE6]',
+                size === 'sm' ? 'text-base' : size === 'lg' ? 'text-2xl sm:text-3xl' : 'text-xl',
+              ]}
+            >
+              {shortTitle}
+            </h3>
+            <p class="font-mono text-[8.5px] tracking-[0.14em] uppercase text-[#EAE6DF]/70">
+              Diva Yoga Vernanda
+            </p>
+          </div>
+        </div>
+      )
+    }
+  </div>
+</div>
